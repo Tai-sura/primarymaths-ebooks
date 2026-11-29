@@ -1,5 +1,6 @@
 import { paintStroke } from "./render.js";
 import { linePoints, recognise, snapAngle, snapToText, straightHighlight } from "./shapes.js";
+import { createRuler } from "./ruler.js";
 
 const STORE = "kv";
 const HOLD_MS = 520;
@@ -70,6 +71,8 @@ function openDB(name) {
 /** `dbName` keeps each book's ink apart; never rename it for a book in use. */
 export function createInk({ dbName }) {
   const strokes = [];
+  /* One straight edge per page, built on first use and never saved with the ink. */
+  const rulers = new Map();
   let tool = { type: "read", color: "#1c1c1c", size: 2.4, snapShapes: true, snapText: true };
   const textRows = new Map();
   let hold = null;
@@ -115,6 +118,23 @@ export function createInk({ dbName }) {
       x: ((clientX - rect.left) / rect.width) * sheet.offsetWidth,
       y: ((clientY - rect.top) / rect.height) * sheet.offsetHeight,
     };
+  }
+
+  /** The page's ruler, created the first time the toolbar asks for it. */
+  function rulerFor(sheet) {
+    if (!sheet) return null;
+    const key = sheet.dataset.key;
+    let ruler = rulers.get(key);
+    if (!ruler) {
+      ruler = createRuler(sheet);
+      rulers.set(key, ruler);
+    }
+    return ruler;
+  }
+
+  function toggleRuler(sheet) {
+    const ruler = rulerFor(sheet);
+    return ruler ? ruler.toggle() : false;
   }
 
   /* ---------- history ---------- */
@@ -637,6 +657,12 @@ export function createInk({ dbName }) {
     const pen = event.pointerType === "pen";
     for (const item of list) {
       const p = clientToPdf(sheet, item.clientX, item.clientY);
+      /* A pen or highlighter point near the straight edge lands on it, so a shaky
+         stroke comes out straight; everything else is left alone. */
+      if (target.tool === "pen" || target.tool === "highlighter") {
+        const edge = rulers.get(sheet.dataset.key)?.snap(p);
+        if (edge) { p.x = edge.x; p.y = edge.y; }
+      }
       const prev = target.points[target.points.length - 1];
       // Pencil pressure is noisy, and often 0 on the very first sample: smooth it.
       if (pen) p.p = item.pressure > 0 ? (prev ? prev.p * 0.35 + item.pressure * 0.65 : item.pressure) : prev?.p ?? 0.35;
@@ -933,7 +959,7 @@ export function createInk({ dbName }) {
     if (replay) stopReplay();
     const sheet = event.target.closest?.(".sheet");
     if (!sheet) return;
-    if (event.target.closest("button, input, a, select, textarea, .ctl, .qa-bar")) return;
+    if (event.target.closest("button, input, a, select, textarea, .ctl, .qa-bar, .ink-ruler")) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (activeId !== null) {
       // A second finger or a palm never interrupts the Pencil.
@@ -1231,6 +1257,7 @@ export function createInk({ dbName }) {
     undo,
     redo,
     clearPage,
+    toggleRuler,
     deleteSelection,
     clearSelection,
     tapSelect,

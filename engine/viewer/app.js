@@ -642,6 +642,13 @@ function bindToolbar() {
       fitWidth();
     }
   });
+  /* the straight edge: one toggle for the page in view, mirrored on every chip */
+  document.addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-ruler]");
+    if (!chip) return;
+    const on = ink.toggleRuler(currentSheet());
+    document.querySelectorAll("[data-ruler]").forEach((b) => b.classList.toggle("on", on));
+  });
   document.getElementById("undo").onclick = () => ink.undo();
   document.getElementById("redo").onclick = () => ink.redo();
   document.getElementById("delete-selection").onclick = () => ink.deleteSelection();

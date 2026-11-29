@@ -1148,3 +1148,45 @@ body.embed-open { overflow: hidden; }
 .ans-play.ans-graphic svg { width: 15px; height: 15px; display: block; margin: auto; }
 
 .qa.stamp { pointer-events: none; }
+
+/* ---- the straight edge (maths reader) ---------------------------------- */
+.ink-ruler { position: absolute; z-index: 6; pointer-events: none; }
+.ink-ruler-body {
+  position: absolute; inset: 0;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(30, 41, 59, 0.3);
+  border-radius: 2px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.13);
+}
+/* ticks on both long edges, as the OneNote ruler has them */
+.ink-ruler-body::before,
+.ink-ruler-body::after {
+  content: ""; position: absolute; left: 3px; right: 3px; height: 9px;
+  background: repeating-linear-gradient(90deg,
+    rgba(30, 41, 59, 0.5) 0 1px, transparent 1px 18px);
+}
+.ink-ruler-body::before { top: 1px; }
+.ink-ruler-body::after { bottom: 1px; }
+/* the angle badge: a small dashed circle in the middle, like the photo's 90 deg */
+.ink-ruler-label {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px dashed rgba(30, 41, 59, 0.5);
+  font: 600 9.5px/1 system-ui, -apple-system, sans-serif; color: #334155;
+  pointer-events: none; font-variant-numeric: tabular-nums;
+}
+/* the drag area stays invisible; only the knob is drawn */
+.ink-ruler-grip {
+  position: absolute; left: 50%; top: 50%; width: 120px; height: 26px; margin: -13px 0 0 -60px;
+  border-radius: 13px; background: transparent;
+  pointer-events: auto; cursor: grab; touch-action: none;
+}
+.ink-ruler-knob {
+  position: absolute; right: -29px; top: 50%; width: 20px; height: 20px; margin-top: -10px;
+  border-radius: 50%; background: #fff; border: 1.5px solid rgba(30, 41, 59, 0.45);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  pointer-events: auto; cursor: grab; touch-action: none;
+}
+.ink-ruler.busy .ink-ruler-grip, .ink-ruler.busy .ink-ruler-knob { cursor: grabbing; }
