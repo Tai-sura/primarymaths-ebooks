@@ -16,6 +16,7 @@
 | [ADR-0002](ADR-0002-shared-cache-numbering.md) | 兩個站的 CACHE 號碼共用一組，一號一內容 | 已接受（第 4 點驗收由 ADR-0003 取代；第 3 點的解讀見 ADR-0004） | 2026-11-27 |
 | [ADR-0003](ADR-0003-per-site-cache-prefix.md) | 快取名帶站前綴，activate 只刪自己的 cache | 已接受 | 2026-11-28 |
 | [ADR-0004](ADR-0004-cache-number-authority.md) | CACHE 號碼：CTO 分配，Chief 執行 | 已接受 | 2026-11-29 |
+| [ADR-0005](ADR-0005-single-writer-per-worktree.md) | 每棵 publish worktree 只有一個寫手（兩棵 deploy worktree 歸 Chief） | 已接受 | 2026-11-30 |
 
 ## 規則
 
