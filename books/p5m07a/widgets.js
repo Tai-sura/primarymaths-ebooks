@@ -817,10 +817,10 @@ function twoSmallCircles(root, card) {
       out.set(`\\text{AB} = R + r = ${BD},\\quad \\text{BC} = R`, true,
         "A \u5230 B \u7684\u8DDD\u96E2\u540C BD \u4E00\u6A23\uFF08\u540C\u6A23\u662F\u5169\u500B\u534A\u5F91\u7684\u548C\uFF09\uFF1BC \u5728\u5927\u5713\u5468\u4E0A\uFF0C\u6240\u4EE5 BC \u5C31\u662F\u5927\u5713\u7684\u534A\u5F91 R\u3002", { yes: "AB, BC" });
     } else if (step === 3) {
-      out.set(`\\text{AC} = (R + r) + R = ${BD} + R = ${AC}\\ \\Rightarrow\\ R = ${AC - BD}\\text{ cm}`, true,
+      out.set(`\\text{AC} = ${BD} + R = ${BD + R}\\text{ cm},\\qquad R = ${AC} - ${BD} = ${AC - BD}\\text{ cm}`, true,
         `AC \u7531 AB \u52A0 BC \u63A5\u6210\uFF1A${BD} + R = ${AC}\uFF0C\u6240\u4EE5 R = ${AC - BD} cm\uFF0C\u76F4\u5F91 = ${2 * (AC - BD)} cm\u3002\u73FE\u5728\u6ED1\u687F\u7684 R = ${R} cm\uFF0CAC = ${BD + R} cm\u3002`, { yes: "R = 15" });
     } else {
-      out.set(`r = ${BD} - ${AC - BD} = ${BD - (AC - BD)}\\text{ cm}`, true,
+      out.set(`r = ${BD} - R = ${BD - R}\\text{ cm},\\qquad r = ${BD} - ${AC - BD} = ${BD - (AC - BD)}\\text{ cm}`, true,
         `\u5C0F\u5713\u534A\u5F91 r = BD - R = ${BD} - ${AC - BD} = ${BD - (AC - BD)} cm\u3002\u73FE\u5728\u6ED1\u687F\u7684 R = ${R} cm\uFF0Cr = ${BD - R} cm\uFF0CAC = ${BD + R} cm\uFF1B\u62C9\u56DE R = 15\uFF0CAC \u5C31\u662F\u984C\u76EE\u7684 39 cm\u3002`, { yes: "\u7B54\u6848" });
     }
   }
