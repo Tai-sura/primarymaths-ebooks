@@ -11,6 +11,7 @@
 3. 只喺 canon 有嘅四檔（`00-agent-team`、`00-onepager`、`07-visuals-and-animations`、`08-films-and-narration`）＋ `chapters/_template.md`：只加標頭，內容不動。
 4. `tech-debt.md` 與 `adr/` 納入 canon——兩科用同一套流程，屬團隊共用；ADR 係不可變記錄，照抄唔加標頭。
 5. 每檔頂部加 HTML 註解標頭：`<!-- canon: … · 由 CTO 於 2026-11-27 三路合併 · 改這份，唔好改副本 -->`。
+6. **站名代入（2026-11-29 加）**：出貨指令裡面的 cache 名帶站前綴，canon 一律寫 `PREFIX`；repo 副本可以按站寫成 `physics-ebooks-` 或 `primarymaths-ebooks-`。這是允許的代入，不算 drift —— 除站名以外，同一段文字三份要一致。站前綴規則本身見 `adr/ADR-0003-per-site-cache-prefix.md`。
 
 ## 逐檔裁決表
 
