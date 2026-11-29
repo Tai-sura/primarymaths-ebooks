@@ -49,6 +49,36 @@ function seg(svg, x1, y1, x2, y2, color, { dash = "", width = 2.5, arrow = false
   }, svg);
 }
 
+/** 逐步揭示：上一步／下一步／播放，加「第 n / N 步」。每格畫什麼由 widget 自己決定。 */
+function stepBar(max, onChange) {
+  let step = 0, timer = 0;
+  const label = H("span", { style: "align-self:center;color:#8a8f98;font-size:13px" });
+  const prev = H("button", { type: "button", onclick: () => go(step - 1) }, ["\u25C0 \u4E0A\u4E00\u6B65"]);
+  const next = H("button", { type: "button", onclick: () => go(step + 1) }, ["\u4E0B\u4E00\u6B65 \u25B6"]);
+  const play = H("button", { type: "button", onclick: () => {
+    if (step >= max) step = -1;
+    const tick = () => {
+      if (step >= max) { timer = 0; return; }
+      step += 1;
+      paint();
+      onChange(step);
+      timer = setTimeout(tick, 1500);
+    };
+    tick();
+  } }, ["\u25B6 \u64AD\u653E"]);
+  const el = H("div", { class: "g-btns" }, [prev, next, play, label]);
+  const stop = () => { if (timer) { clearTimeout(timer); timer = 0; } };
+  const paint = () => {
+    label.textContent = `\u7B2C ${step + 1} / ${max + 1} \u6B65`;
+    prev.disabled = step === 0;
+    next.disabled = step === max;
+    play.disabled = step === max;
+  };
+  const go = (s) => { stop(); step = Math.max(0, Math.min(max, s)); paint(); onChange(step); };
+  paint();
+  return { el, get: () => step, go };
+}
+
 /** q1, q2: the four parts of a circle, named the way the concept page names them. */
 function circleParts(root, card) {
   root.append(question(card));
@@ -250,6 +280,16 @@ function circlesInRow(root, card, { count = 4, start = 24, overlap = false } = {
     }
     const xa = overlap ? x0 : x0 + R;
     const xb = overlap ? x0 + width : x0 + R + (count - 1) * gap;
+    /* With overlap (the printed figure) every centre is one radius from the next, so AB is cut
+     * into five equal parts - the five the PPT numbers 1 to 5. Tick them, and name one part r. */
+    if (overlap && (!bar || bar.get() >= 1)) {
+      for (let i = 1; i <= count; i++) {
+        const xt = xa + i * gap;
+        seg(svg, xt, y + R + 21, xt, y + R + 31, C.green, { width: 2 });
+      }
+      lab(svg, xa + gap / 2 - 4, y + R + 18, "r", C.green);
+      lab(svg, x0 + R + 2 * gap, y - R - 12, `d = ${2 * r} cm`, C.ink);
+    }
     seg(svg, xa, y + R + 26, xb, y + R + 26, C.ink, { width: 2 });
     for (const x of [xa, xb]) seg(svg, x, y + R + 21, x, y + R + 31, C.ink, { width: 2 });
     T(svg, (xa + xb) / 2 - 22, y + R + 20, "AB", { class: "g-lab", "font-size": 16, "font-weight": 700, fill: C.ink });
@@ -269,8 +309,9 @@ function circlesInRow(root, card, { count = 4, start = 24, overlap = false } = {
   const MIN_R = 2, MAX_R = 40;
   const rSlider = slider({ label: "半徑 r（cm）", min: MIN_R, max: MAX_R, step: 1, value: start });
   rSlider.on(again);
+  const bar = overlap ? stepBar(1, () => again()) : null;
   const out = readout();
-  root.append(rSlider.el, out.el);
+  root.append(...(bar ? [bar.el] : []), rSlider.el, out.el);
   again();
 }
 
@@ -628,6 +669,247 @@ function sixCircles(root, card, start = "A", only = "both") {
  * asks that question, the picture is the same idea.                  *
  * ------------------------------------------------------------------ */
 
+/* q25: one large circle of radius OQ = 9 cm; the diameter PR carries three equal small circles,
+ * so PR is three small diameters (and the middle small circle sits on O).
+ *
+ * Measured on pages/p05.jpg at 3 px per pt: the diameter runs from P (upper left) through O to
+ * R (lower right), 225 deg on screen; OQ leaves the centre at about 166 deg (left, a little
+ * below the level of O); the three small circles tile PR exactly - the outer two touch the big
+ * circle at P and at R. That tiling is the whole argument, so the drawing keeps it exact. */
+function threeInDiameter(root, card) {
+  root.append(question(card));
+  const svg = scene(560, 360);
+  const out = readout();
+  const cx = 292, cy = 180;
+  const PX_MAX = 140;                 // px, the largest radius the slider draws (12 cm)
+
+  const A_P = 225 * DEG;              // P: upper left
+  const A_Q = 166 * DEG;              // Q: left, a little below O
+  const rSlider = slider({ label: "\u5927\u5713\u534A\u5F91 OQ\uFF08cm\uFF09", min: 3, max: 12, step: 1.5, value: 9, play: false });
+  const bar = stepBar(4, () => again());
+
+  function again() {
+    const rc = rSlider.get();
+    const R = (rc / 12) * PX_MAX;
+    const rs = R / 3;                 // each small circle's radius
+    const step = bar.get();
+    clear(svg);
+
+    circle(svg, cx, cy, R);
+    const P = [cx + R * Math.cos(A_P), cy + R * Math.sin(A_P)];
+    const Rp = [cx - R * Math.cos(A_P), cy - R * Math.sin(A_P)];
+    const Q = [cx + R * Math.cos(A_Q), cy + R * Math.sin(A_Q)];
+
+    if (step >= 1) {
+      seg(svg, cx, cy, Q[0], Q[1], C.blue, { width: 3 });
+      dot(svg, Q[0], Q[1], C.blue);
+      lab(svg, (cx + Q[0]) / 2 - 18, (cy + Q[1]) / 2 - 12, "OQ", C.blue);
+    }
+    if (step >= 2) {
+      seg(svg, P[0], P[1], Rp[0], Rp[1], C.green, { dash: "7 5", width: 2.5 });
+      lab(svg, cx + R * 0.30, cy - R * 0.32, "PR", C.green);
+    }
+    if (step >= 3) {
+      for (const k of [-2 / 3, 0, 2 / 3]) {
+        const ccx = cx + R * k * Math.cos(A_P), ccy = cy + R * k * Math.sin(A_P);
+        S("circle", { cx: ccx, cy: ccy, r: rs, fill: "none", stroke: C.amber, "stroke-width": 2.2 }, svg);
+      }
+    }
+    if (step >= 4) {
+      for (const k of [-2 / 3, 0, 2 / 3]) {
+        const ccx = cx + R * k * Math.cos(A_P), ccy = cy + R * k * Math.sin(A_P);
+        S("circle", { cx: ccx, cy: ccy, r: rs, fill: "none", stroke: C.amber, "stroke-width": 3 }, svg);
+      }
+      lab(svg, 56, 340, `每個小圓直徑 ${fmt((2 * rc) / 3)} cm，半徑 ${fmt(rc / 3)} cm`, C.amber);
+    }
+
+    dot(svg, cx, cy);
+    lab(svg, cx + 9, cy - 10, "O");
+    lab(svg, P[0] - 20, P[1] - 8, "P");
+    lab(svg, Rp[0] + 8, Rp[1] + 22, "R");
+    lab(svg, Q[0] - 22, Q[1] + 6, "Q");
+
+    if (step === 0) {
+      out.set("\\text{\u6C42\u4E09\u500B\u540C\u6A23\u5927\u5C0F\u7684\u5C0F\u5713\u7684\u534A\u5F91}", true,
+        "\u5927\u5713\u7684\u534A\u5F91\u662F OQ\u3002\u4E09\u500B\u5C0F\u5713\u7684\u76F4\u5F91\u6392\u5728\u76F4\u5F91 PR \u4E0A\uFF0C\u525B\u597D\u586B\u6EFF PR", { yes: "OQ" });
+    } else if (step === 1) {
+      out.set(`\\text{OQ} = ${rc}\\text{ cm}`, true,
+        "OQ \u7531\u5713\u5FC3\u5230\u5713\u5468\uFF0C\u5C31\u662F\u5927\u5713\u7684\u534A\u5F91\u3002", { yes: "\u534A\u5F91" });
+    } else if (step === 2) {
+      out.set(`\\text{PR} = 2 \\times ${rc} = ${2 * rc}\\text{ cm}`, true,
+        "\u76F4\u5F91\u7531\u5169\u689D\u534A\u5F91\u63A5\u6210\uFF0C\u6240\u4EE5 PR \u662F OQ \u7684 2 \u500D\u3002", { yes: "PR = 2r" });
+    } else if (step === 3) {
+      out.set(`3 \\times \\text{\u5C0F\u5713\u76F4\u5F91} = \\text{PR} = ${2 * rc}\\text{ cm}`, true,
+        "\u4E09\u500B\u5C0F\u5713\u540C\u6A23\u5927\u5C0F\uFF0C\u76F4\u5F91\u63A5\u9F8D\u6392\u6210 PR\uFF0C\u6240\u4EE5\u6BCF\u500B\u5C0F\u5713\u7684\u76F4\u5F91\u662F PR \u7684\u4E09\u5206\u4E4B\u4E00\u3002", { yes: "3 \u500B" });
+    } else {
+      const sd = (2 * rc) / 3;
+      out.set(`\\text{\u5C0F\u5713\u76F4\u5F91} = ${2 * rc} \\div 3 = ${fmt(sd)}\\text{ cm},\\qquad \\text{\u534A\u5F91} = ${fmt(sd / 2)}\\text{ cm}`, true,
+        `\u6BCF\u500B\u5C0F\u5713\u7684\u76F4\u5F91\u662F ${fmt(sd)} cm\uFF0C\u534A\u5F91\u662F ${fmt(sd / 2)} cm\u3002\u62C9\u52D5\u4E0B\u9762\u7684\u6ED1\u687F\uFF0C\u4E09\u500B\u5C0F\u5713\u6703\u8DDF\u5927\u5713\u4E00\u9F4A\u8B8A\u3002`, { yes: "\u7B54\u6848" });
+    }
+  }
+
+  rSlider.on(again);
+  root.append(svg, bar.el, rSlider.el, out.el);
+  again();
+}
+
+/* q33: B is the centre of the large circle; A and D are the centres of two equal small circles
+ * that sit outside it and touch it. Measured on pages/p05.jpg at 3 px per pt: D is up and to the
+ * left of B, A up and to the right, both at the same distance, and AC is a straight line from A
+ * through B to C on the large rim.
+ *
+ * The two facts the question gives are the two radii sums: BD = R + r = 24 (the two circles touch,
+ * so their centres are one radius sum apart) and AC = AB + BC = (R + r) + R = 39. The slider lets
+ * R be dragged; r and AC follow, and AC lands on 39 exactly at R = 15. */
+function twoSmallCircles(root, card) {
+  root.append(question(card));
+  const svg = scene(560, 380);
+  const out = readout();
+  const bx = 282, by = 238;
+  const PX_PER_CM = 6.2;
+  const BD = 24;                       // cm, the printed given
+  const AC = 39;                       // cm, the printed given
+
+  const rSlider = slider({ label: "\u5927\u5713\u534A\u5F91 R\uFF08cm\uFF09", min: 10, max: 20, step: 1, value: 15, play: false });
+  const bar = stepBar(4, () => again());
+  const A_D = 225 * DEG;               // D: up and to the left (screen angles: y grows down)
+  const A_A = 315 * DEG;               // A: up and to the right
+
+  function again() {
+    const R = rSlider.get();           // cm
+    const r = BD - R;
+    const step = bar.get();
+    clear(svg);
+
+    circle(svg, bx, by, R * PX_PER_CM);
+    const D = [bx + (R + r) * PX_PER_CM * Math.cos(A_D), by + (R + r) * PX_PER_CM * Math.sin(A_D)];
+    const A = [bx + (R + r) * PX_PER_CM * Math.cos(A_A), by + (R + r) * PX_PER_CM * Math.sin(A_A)];
+    S("circle", { cx: D[0], cy: D[1], r: r * PX_PER_CM, fill: C.greenSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    S("circle", { cx: A[0], cy: A[1], r: r * PX_PER_CM, fill: C.greenSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    const Cpt = [bx - R * PX_PER_CM * Math.cos(A_A), by - R * PX_PER_CM * Math.sin(A_A)];
+
+    if (step >= 1) {
+      seg(svg, bx, by, D[0], D[1], C.green, { width: 3 });
+      T(svg, 251, 197, "BD", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.green, "text-anchor": "end", stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+    }
+    if (step >= 2) {
+      seg(svg, A[0], A[1], Cpt[0], Cpt[1], C.red, { width: 3 });
+      T(svg, 313, 197, "AB", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.red, stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+      T(svg, 258, 281, "BC", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.red, stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+    }
+
+    dot(svg, bx, by);
+    lab(svg, bx + 10, by + 22, "B");
+    dot(svg, D[0], D[1]);
+    lab(svg, D[0] - 20, D[1] - 8, "D");
+    dot(svg, A[0], A[1]);
+    lab(svg, A[0] + 8, A[1] - 8, "A");
+    dot(svg, Cpt[0], Cpt[1], C.red);
+    lab(svg, Cpt[0] - 8, Cpt[1] + 24, "C", C.red);
+
+    if (step === 0) {
+      out.set("\\text{\u6C42\u5927\u5713\u7684\u76F4\u5F91\uFF0C\u4EE5\u53CA\u5C0F\u5713\u7684\u534A\u5F91}", true,
+        "\u5169\u500B\u5C0F\u5713\u540C\u6A23\u5927\u5C0F\uFF0C\u90FD\u8CBC\u7740\u5927\u5713\u5916\u9762\u3002BD = 24 cm\uFF0CAC = 39 cm\u3002", { yes: "R, r" });
+    } else if (step === 1) {
+      out.set(`\\text{BD} = R + r = ${BD}\\text{ cm}`, true,
+        "\u5169\u500B\u5713\u76F8\u5207\uFF08\u5916\u5207\uFF09\uFF0C\u5713\u5FC3\u8DDD\u96E2\u525B\u597D\u662F\u5169\u500B\u534A\u5F91\u7684\u548C\u3002", { yes: "BD = R + r" });
+    } else if (step === 2) {
+      out.set(`\\text{AB} = R + r = ${BD},\\quad \\text{BC} = R`, true,
+        "A \u5230 B \u7684\u8DDD\u96E2\u540C BD \u4E00\u6A23\uFF08\u540C\u6A23\u662F\u5169\u500B\u534A\u5F91\u7684\u548C\uFF09\uFF1BC \u5728\u5927\u5713\u5468\u4E0A\uFF0C\u6240\u4EE5 BC \u5C31\u662F\u5927\u5713\u7684\u534A\u5F91 R\u3002", { yes: "AB, BC" });
+    } else if (step === 3) {
+      out.set(`\\text{AC} = (R + r) + R = ${BD} + R = ${AC}\\ \\Rightarrow\\ R = ${AC - BD}\\text{ cm}`, true,
+        `AC \u7531 AB \u52A0 BC \u63A5\u6210\uFF1A${BD} + R = ${AC}\uFF0C\u6240\u4EE5 R = ${AC - BD} cm\uFF0C\u76F4\u5F91 = ${2 * (AC - BD)} cm\u3002\u73FE\u5728\u6ED1\u687F\u7684 R = ${R} cm\uFF0CAC = ${BD + R} cm\u3002`, { yes: "R = 15" });
+    } else {
+      out.set(`r = ${BD} - ${AC - BD} = ${BD - (AC - BD)}\\text{ cm}`, true,
+        `\u5C0F\u5713\u534A\u5F91 r = BD - R = ${BD} - ${AC - BD} = ${BD - (AC - BD)} cm\u3002\u73FE\u5728\u6ED1\u687F\u7684 R = ${R} cm\uFF0Cr = ${BD - R} cm\uFF0CAC = ${BD + R} cm\uFF1B\u62C9\u56DE R = 15\uFF0CAC \u5C31\u662F\u984C\u76EE\u7684 39 cm\u3002`, { yes: "\u7B54\u6848" });
+    }
+  }
+
+  rSlider.on(again);
+  root.append(svg, bar.el, rSlider.el, out.el);
+  again();
+}
+
+/* q37: the circle's centre is O, PQ is a vertical diameter, and TPQR is a rectangle whose left
+ * side touches the circle while its right side IS PQ. Measured on pages/p06.jpg at 3 px per pt:
+ * the rectangle is one radius wide (from the left tangent across to PQ) and two radii tall, so
+ * its perimeter is 2(2r + r) = 6r. The slider drags the perimeter; at 90 cm the radius is 15 cm
+ * and the area is 15 x 30 = 450 cm2. */
+function rectRoundCircle(root, card) {
+  root.append(question(card));
+  const svg = scene(560, 380);
+  const out = readout();
+  const ox = 322, oy = 190;
+  const PX_PER_CM = 6.6;
+
+  const pSlider = slider({ label: "\u9577\u65B9\u5F62\u7684\u5468\u754C\uFF08cm\uFF09", min: 60, max: 120, step: 6, value: 90, play: false });
+  const bar = stepBar(4, () => again());
+
+  function again() {
+    const per = pSlider.get();
+    const r = per / 6;                 // cm
+    const R = r * PX_PER_CM;
+    const step = bar.get();
+    clear(svg);
+
+    circle(svg, ox, oy, R);
+    const P = [ox, oy - R], Q = [ox, oy + R];
+    const Tt = [ox - R, oy - R], Rp = [ox - R, oy + R];
+
+    if (step >= 0) {
+      seg(svg, P[0], P[1], Q[0], Q[1], C.green, { width: 2.5 });
+    }
+    if (step >= 1) {
+      for (const [a, b] of [[Tt, P], [P, Q], [Q, Rp], [Rp, Tt]]) {
+        S("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: C.blue, "stroke-width": 2.5 }, svg);
+      }
+    }
+    if (step >= 2) {
+      seg(svg, Tt[0], Tt[1] - 10, P[0], P[1] - 10, C.amber, { dash: "6 4", width: 2 });
+      S("path", { d: `M${Tt[0]},${Tt[1] - 16} L${Tt[0]},${Tt[1] + 6}`, stroke: C.amber, "stroke-width": 1.6 }, svg);
+      S("path", { d: `M${P[0]},${P[1] - 16} L${P[0]},${P[1] + 6}`, stroke: C.amber, "stroke-width": 1.6 }, svg);
+      lab(svg, (Tt[0] + P[0]) / 2 - 12, Tt[1] - 22, "r", C.amber);
+    }
+    if (step >= 3) {
+      seg(svg, ox + 12, P[1], ox + 12, Q[1], C.red, { dash: "6 4", width: 2 });
+      lab(svg, ox + 20, oy - 12, "2r", C.red);
+    }
+
+    dot(svg, ox, oy);
+    lab(svg, ox + 9, oy + 20, "O");
+    lab(svg, P[0] + 8, P[1] - 8, "P");
+    lab(svg, Q[0] + 8, Q[1] + 22, "Q");
+    if (step >= 1) {
+      lab(svg, Tt[0] - 10, Tt[1] - 12, "T", C.ink, "end");
+      lab(svg, Rp[0] - 8, Rp[1] + 20, "R", C.ink, "end");
+    }
+    if (step >= 4) {
+      lab(svg, 60, 350, `\u534A\u5F91 ${fmt(r)} cm\uFF0C\u9762\u7A4D ${fmt(r)} \u00D7 ${fmt(2 * r)} = ${fmt(2 * r * r)} cm\u00B2`, C.green);
+    }
+
+    if (step === 0) {
+      out.set("\\text{\u6C42\u534A\u5F91\uFF0C\u4EE5\u53CA\u9577\u65B9\u5F62\u7684\u9762\u7A4D}", true,
+        "PQ \u662F\u76F4\u5F91\u3002\u9577\u65B9\u5F62 TPQR \u7684\u53F3\u908A\u5C31\u662F PQ\uFF0C\u5DE6\u908A\u8CBC\u7740\u5713\u7684\u6700\u5DE6\u9EDE\u3002", { yes: "r, \u9762\u7A4D" });
+    } else if (step === 1) {
+      out.set("\\text{\u5468\u754C} = 2(\\text{TP} + \\text{PQ}) = 2(\\text{TP} + 2r)", true,
+        "\u9577\u65B9\u5F62\u9AD8 = PQ = 2r\uFF0C\u5BEC = TP\u3002\u4E0B\u4E00\u6B65\u770B TP \u70BA\u4F55\u7B49\u65BC r\u3002", { yes: "\u5468\u754C = 6r" });
+    } else if (step === 2) {
+      out.set(`\\text{TP} = r = ${fmt(r)}\\text{ cm}`, true,
+        "TP \u662F\u5207\u9EDE\u5230\u76F4\u5F91 PQ \u7684\u8DDD\u96E2\uFF0C\u7B49\u65BC\u5713\u5FC3\u5230\u5207\u9EDE\u7684\u8DDD\u96E2\uFF0C\u5373\u534A\u5F91 r\u3002", { yes: "TP = r" });
+    } else if (step === 3) {
+      out.set(`6r = ${per}\\ \\Rightarrow\\ r = ${fmt(r)}\\text{ cm}`, true,
+        `\u5468\u754C = 2(r + 2r) = 6r = ${per}\uFF0C\u6240\u4EE5 r = ${fmt(r)} cm\uFF0C\u76F4\u5F91 = ${fmt(2 * r)} cm\u3002`, { yes: "r = 15" });
+    } else {
+      out.set(`\\text{\u9762\u7A4D} = r \\times 2r = ${fmt(r)} \\times ${fmt(2 * r)} = ${fmt(2 * r * r)}\\text{ cm}^2`, true,
+        `\u9577\u65B9\u5F62\u5BEC ${fmt(r)} cm\u3001\u9AD8 ${fmt(2 * r)} cm\uFF0C\u9762\u7A4D = ${fmt(2 * r * r)} cm\u00B2\u3002\u62C9\u52D5\u6ED1\u687F\uFF0C\u5468\u754C\u3001\u534A\u5F91\u540C\u9762\u7A4D\u6703\u4E00\u9F4A\u8B8A\u3002`, { yes: "\u7B54\u6848" });
+    }
+  }
+
+  pSlider.on(again);
+  root.append(svg, bar.el, pSlider.el, out.el);
+  again();
+}
+
 const REGISTRY = {
   q1: (root) => circleParts(root, "每一條直徑都穿過圓內同一個點。這個點叫做什麼？"),
   q2: (root) => circleParts(root, "由圓心畫到圓周的線段，叫做什麼？"),
@@ -644,6 +926,9 @@ const REGISTRY = {
 
   q12: (root) => lineOrDiameter(root, "AD 穿過圓心，OC 只是半徑，BE 是不是直徑？"),
   q34: (root) => lineOrDiameter(root, "AY 不穿過圓心。它還算不算直徑？"),
+  q25: (root) => threeInDiameter(root, "O 是大圓的圓心，OQ 是 9 cm。三個同樣大小的小圓的直徑排在直徑 PR 上。小圓的半徑是多少？"),  q25: (root) => threeInDiameter(root, "O 是大圓的圓心，OQ 是 9 cm。三個同樣大小的小圓的直徑排在直徑 PR 上。小圓的半徑是多少？"),
+  q33: (root) => twoSmallCircles(root, "A 點和 D 點是兩個同樣大小小圓的圓心，B 點是大圓的圓心。BD = 24 cm，AC = 39 cm。大圓直徑和小圓半徑各是多少？"),  q33: (root) => twoSmallCircles(root, "A 點和 D 點是兩個同樣大小小圓的圓心，B 點是大圓的圓心。BD = 24 cm，AC = 39 cm。大圓直徑和小圓半徑各是多少？"),
+  q37: (root) => rectRoundCircle(root, "O 是圓心，PQ 是直徑。長方形 TPQR 的周界是 90 cm。半徑和長方形面積各是多少？"),
 
   q36: (root) => circlesInRow(root, "四個相同的圓，直徑 24 cm。圖中每個圓都經過下一個圓的圓心。AB 有多長？", { count: 4, start: 12, overlap: true }),
   hw12: (root) => circlesInRow(root, "五個等圓，每個半徑 12 cm。AB 有多長？", { count: 5, start: 12 }),
