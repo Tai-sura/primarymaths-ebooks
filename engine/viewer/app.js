@@ -670,7 +670,7 @@ function bindToolbar() {
 
 /* ---------- selection menu ---------- */
 
-const PEN_COLORS = ["#1c1c1c", "#163a86", "#d92d20", "#1d8a4a", "#7a2fbf", "#d97706", "#0e8ea6", "#c2185b"];
+const PEN_COLORS = ["#1c1c1c", "#163a86", "#d92d20", "#1d8a4a", "#7a2fbf", "#d97706", "#0e8ea6", "#e0218a"];
 const MARK_COLORS = ["#ffe14a", "#ff8ad4", "#8ee08a", "#8eb4f0", "#ffb066", "#c9a7f0"];
 const selMenu = document.getElementById("sel-menu");
 let selKinds = "";
