@@ -307,6 +307,15 @@ function reservedLeft() {
   return toolbarShown() && toolbar.classList.contains("dock-left") ? 84 : 16;
 }
 
+/* A dock at the top is as tall as its buttons wrap to (one row in landscape, two in
+   portrait), so reserve what it actually measures rather than a fixed 84 px. */
+function reservedTop() {
+  if (!toolbarShown() || !toolbar.classList.contains("dock-top")) return 16;
+  const box = toolbar.getBoundingClientRect();
+  /* 10 px above the bar + its height + 8 px below, measured from the viewport's own top */
+  return Math.max(16, Math.round(box.height) + 18);
+}
+
 function placeChrome() {
   const h = document.querySelector(".topbar").offsetHeight;
   document.documentElement.style.setProperty("--top", `${h}px`);
@@ -320,7 +329,7 @@ function fitWidth() {
   const offset = keyTop ? (-state.ty / state.scale) - before : 0;
   state.scale = Math.min(1.8, Math.max(0.3, avail / PAGE_W));
   state.tx = reservedLeft() + (avail - PAGE_W * state.scale) / 2;
-  state.ty = 16 - (before + Math.max(0, offset)) * state.scale;
+  state.ty = reservedTop() - (before + Math.max(0, offset)) * state.scale;
   applyTransform();
 }
 
@@ -626,9 +635,9 @@ function bindToolbar() {
       return;
     }
     if (event.target.closest("#dock")) {
-      const order = ["right", "bottom", "left"];
+      const order = ["right", "bottom", "left", "top"];
       const now = [...toolbar.classList].find((c) => c.startsWith("dock-"))?.slice(5) || "right";
-      toolbar.className = `toolbar dock-${order[(order.indexOf(now) + 1) % 3]}`;
+      toolbar.className = `toolbar dock-${order[(order.indexOf(now) + 1) % order.length]}`;
       saveUI();
       fitWidth();
     }
