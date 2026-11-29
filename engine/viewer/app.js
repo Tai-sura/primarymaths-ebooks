@@ -53,7 +53,7 @@ function loadUI() {
 }
 
 function saveUI() {
-  const dock = [...toolbar.classList].find((c) => c.startsWith("dock-"))?.slice(5) || "right";
+  const dock = [...toolbar.classList].find((c) => c.startsWith("dock-"))?.slice(5) || "top";
   localStorage.setItem(UI_KEY, JSON.stringify({ reveal: state.reveal, tool: ink.getTool(), dock, hints: state.hints }));
 }
 
