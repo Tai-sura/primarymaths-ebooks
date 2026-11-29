@@ -2,7 +2,7 @@
 // CacheStorage is shared by every site on this origin, so the cache name carries this
 // site's own prefix: without one, activating here deletes the other site's offline copy.
 const PREFIX = "primarymaths-ebooks-";
-const CACHE = PREFIX + "v201";
+const CACHE = PREFIX + "v202";
 // This site's cache from before the prefix existed. Deleted once; drop this line later.
 const LEGACY = ["ebooks-v174"];
 
