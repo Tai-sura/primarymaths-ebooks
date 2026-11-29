@@ -64,8 +64,8 @@ Current engine trees — update this table in **both** `REPO.md` files after any
 
 | repository | engine tree | recorded at |
 |---|---|---|
-| physics-ebooks | `0139772a` | `44fde62` |
-| primarymaths-ebooks | `7aa77ca4` | `f1450d9` |
+| physics-ebooks | `1ba32c8` | `25e9922` |
+| primarymaths-ebooks | `1f7e967` | `f39b94c` |
 
 If the two ids differ, that is expected and not a fault — but a fix that should be on both
 sites must be ported, not assumed.
