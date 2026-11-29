@@ -1153,40 +1153,46 @@ body.embed-open { overflow: hidden; }
 .ink-ruler { position: absolute; z-index: 6; pointer-events: none; }
 .ink-ruler-body {
   position: absolute; inset: 0;
-  background: rgba(255, 255, 255, 0.45);
-  border: 1px solid rgba(30, 41, 59, 0.3);
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(148, 163, 184, 0.6);
   border-radius: 2px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 3px 12px rgba(15, 23, 42, 0.18);
 }
-/* ticks on both long edges, as the OneNote ruler has them */
-.ink-ruler-body::before,
-.ink-ruler-body::after {
-  content: ""; position: absolute; left: 3px; right: 3px; height: 9px;
-  background: repeating-linear-gradient(90deg,
-    rgba(30, 41, 59, 0.5) 0 1px, transparent 1px 18px);
+/* Graduations on both long edges: a short tick every 10 pt and a long one every
+   50 pt, growing inwards from each edge, as on the OneNote ruler. */
+.ink-ruler-body::before {
+  content: "";
+  position: absolute; left: 2px; right: 2px; top: 1px; bottom: 1px;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(30, 41, 59, 0.55) 0 1.4px, transparent 1.4px 50px),
+    repeating-linear-gradient(90deg, rgba(30, 41, 59, 0.38) 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(90deg, rgba(30, 41, 59, 0.55) 0 1.4px, transparent 1.4px 50px),
+    repeating-linear-gradient(90deg, rgba(30, 41, 59, 0.38) 0 1px, transparent 1px 10px);
+  background-repeat: no-repeat;
+  background-size: 100% 15px, 100% 8px, 100% 15px, 100% 8px;
+  background-position: left top, left top, left bottom, left bottom;
 }
-.ink-ruler-body::before { top: 1px; }
-.ink-ruler-body::after { bottom: 1px; }
-/* the angle badge: a small dashed circle in the middle, like the photo's 90 deg */
+/* the angle badge: a dashed ring in the middle, as in the photo */
 .ink-ruler-label {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: 28px; height: 28px; border-radius: 50%;
+  width: 36px; height: 36px; border-radius: 50%;
   display: grid; place-items: center;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px dashed rgba(30, 41, 59, 0.5);
-  font: 600 9.5px/1 system-ui, -apple-system, sans-serif; color: #334155;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px dashed rgba(51, 65, 85, 0.45);
+  font: 500 10.5px/1 system-ui, -apple-system, sans-serif; color: #475569;
+  letter-spacing: 0.2px;
   pointer-events: none; font-variant-numeric: tabular-nums;
 }
 /* the drag area stays invisible; only the knob is drawn */
 .ink-ruler-grip {
-  position: absolute; left: 50%; top: 50%; width: 120px; height: 26px; margin: -13px 0 0 -60px;
-  border-radius: 13px; background: transparent;
+  position: absolute; left: 50%; top: 50%; width: 96px; height: 22px; margin: -11px 0 0 -48px;
+  border-radius: 11px; background: transparent;
   pointer-events: auto; cursor: grab; touch-action: none;
 }
 .ink-ruler-knob {
-  position: absolute; right: -29px; top: 50%; width: 20px; height: 20px; margin-top: -10px;
-  border-radius: 50%; background: #fff; border: 1.5px solid rgba(30, 41, 59, 0.45);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  position: absolute; right: -27px; top: 50%; width: 18px; height: 18px; margin-top: -9px;
+  border-radius: 50%; background: #fff; border: 1px solid rgba(100, 116, 139, 0.7);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
   pointer-events: auto; cursor: grab; touch-action: none;
 }
 .ink-ruler.busy .ink-ruler-grip, .ink-ruler.busy .ink-ruler-knob { cursor: grabbing; }
