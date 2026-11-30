@@ -390,7 +390,7 @@ body:not([data-mode="read"]) .ln.hid.next::after { content: "▸"; }
   font-family: var(--font-ui);
   transition: left 0.2s ease;
 }
-.ctl.printed { right: auto; }
+.ctl.printed { right: auto; z-index: 12; }
 .ctl button {
   width: 24px;
   height: 22px;
