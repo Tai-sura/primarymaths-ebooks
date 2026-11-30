@@ -228,7 +228,7 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
         }
         return best > 0 ? [c[0] + ux * best, c[1] + uy * best] : c;
       };
-      const SQ0 = [RAW[0], toRim(RAW[1]), RAW[2], toRim(RAW[3])];
+      const SQ0 = RAW;   // the shaded area is exactly the square: no extra wedges along ZY / ZW
       const LC = SQ0[0];
       const sq = SQ0.map((q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10]);
       const sqPts = sq.map((q) => `${X(q[0])},${Y(q[1])}`).join(" ");
