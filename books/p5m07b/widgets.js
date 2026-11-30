@@ -228,16 +228,19 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
         }
         return best > 0 ? [c[0] + ux * best, c[1] + uy * best] : c;
       };
-      const SQ0 = RAW;   // the shaded area is exactly the square: no extra wedges along ZY / ZW
+      const SQ0 = [RAW[0], toRim(RAW[1]), RAW[2], toRim(RAW[3])];
       const LC = SQ0[0];
       const sq = SQ0.map((q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10]);
       const sqPts = sq.map((q) => `${X(q[0])},${Y(q[1])}`).join(" ");
+      /* The shading covers the square only; the corners above are where the lines end. */
+      const sqFillPts = RAW.map((q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10])
+        .map((q) => `${X(q[0])},${Y(q[1])}`).join(" ");
       /* Fills first, then every stroke. The page draws each circle's arc over the grey square
        * (see pages/p06.jpg), so drawing the grey fill last would wash those arcs out. */
       for (const [px1, py1, pr] of CIRCLES) {
         S("circle", { cx: X(px1), cy: Y(py1), r: pr * sc, fill: "#fff", stroke: "none" }, svg);
       }
-      S("polygon", { points: sqPts, fill: "#c0c0c0", stroke: "none" }, svg);
+      S("polygon", { points: sqFillPts, fill: "#c0c0c0", stroke: "none" }, svg);
       for (const [px1, py1, pr] of CIRCLES) {
         S("circle", { cx: X(px1), cy: Y(py1), r: pr * sc, fill: "none", stroke: C.ink, "stroke-width": 1.8 }, svg);
       }
