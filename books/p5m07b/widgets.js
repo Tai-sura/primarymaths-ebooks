@@ -279,7 +279,7 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
        * from O at every angle) and the four small circles sit at the square's corners and touch it.
        * It is NOT the square's circumcircle, so it does not pass through P; an earlier 64 pt came
        * from mistaking the square's sides for the circle. */
-      const RBIG = 64.0;
+      const RBIG = 46.0;
       const sc = 2.0 * (v / 3.2);                // canvas px per printed pt
       const R = v;                               // the big radius in cm (the slider)
       const ox = cx, oy = cy;
