@@ -215,7 +215,7 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       for (const [px1, py1, pr] of CIRCLES) {
         S("circle", { cx: X(px1), cy: Y(py1), r: pr * sc, fill: "#fff", stroke: "none" }, svg);
       }
-      S("polygon", { points: sqPts, fill: "#9aa0a6", "fill-opacity": 0.55, stroke: "none" }, svg);
+      S("polygon", { points: sqPts, fill: "#c0c0c0", stroke: "none" }, svg);
       for (const [px1, py1, pr] of CIRCLES) {
         S("circle", { cx: X(px1), cy: Y(py1), r: pr * sc, fill: "none", stroke: C.ink, "stroke-width": 1.8 }, svg);
       }
