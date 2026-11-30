@@ -209,7 +209,7 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       /* The shaded area reaches the circles, as the page draws it: its left corner is the Z centre,
        * and the top and bottom corners run on until they meet the circumference that is next to
        * them (Y above, Z below). The right corner keeps the measured spot. */
-      const RAW = [[404.87, 667.41], [424.33, 641.67], [451.67, 659.67], [430.33, 686.33]];
+      const RAW = [[407.00, 667.33], [424.33, 641.67], [451.67, 659.67], [430.33, 686.33]];
       const CENT = [428.33, 663.94];
       const C3 = [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [490.06, 667.46, 51.0]];
       /* push a corner out along its own ray until it lands on the first circumference it meets */
@@ -284,15 +284,15 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
        * from O at every angle) and the four small circles sit at the square's corners and touch it.
        * It is NOT the square's circumcircle, so it does not pass through P; an earlier 64 pt came
        * from mistaking the square's sides for the circle. */
-      const RBIG = 46.0;
+      const RBIG = 46.30;
       const sc = 2.0 * (v / 3.2);                // canvas px per printed pt
       const R = v;                               // the big radius in cm (the slider)
       const ox = cx, oy = cy;
-      const X = (p1) => ox + (p1 - 474.05) * sc;
+      const X = (p1) => ox + (p1 - 471.16) * sc;
       const Y = (p1) => oy + (p1 - 285.5) * sc;
       const pink = "#f9d9e6";
-      const SMALL = [["P", 427.33, 240.16, 19.1], ["Q", 517.00, 236.64, 17.5],
-        ["S", 427.35, 330.71, 19.0], ["R", 520.70, 330.77, 19.0]];
+      const SMALL = [["P", 424.86, 239.20, 19.18], ["Q", 517.46, 239.20, 19.18],
+        ["S", 424.86, 331.80, 19.18], ["R", 517.46, 331.80, 19.18]];
       /* Fills first, then every rim: the page draws each circle over the pink of the others,
        * so the big circle's rim stays visible where the small ones sit on it. */
       S("circle", { cx: ox, cy: oy, r: RBIG * sc, fill: pink, stroke: "none" }, svg);
@@ -307,27 +307,27 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       const P = at("P"), Q = at("Q"), Rr = at("R"), Sp = at("S");
       for (const seg1 of [[P, Q], [Q, Rr], [Rr, Sp], [Sp, P]]) segD(svg, seg1[0][0], seg1[0][1], seg1[1][0], seg1[1][1], C.ink, 1.3);
       segD(svg, P[0], P[1], Rr[0], Rr[1], C.ink, 1.3);
-      const M = [X(472.5), Y(351.5)];
-      segD(svg, ox, oy, M[0], M[1], C.ink, 1.2, "4 3");
+      const M = [X(471.16), Y(350.98)];
+      segD(svg, ox, oy, M[0], M[1], C.ink, 1.2, "4.3 3.8");
       /* the page also runs a dashed horizontal through M, from S\'s column to R\'s */
-      segD(svg, X(425.0), M[1], X(523.0), M[1], C.ink, 1.2, "4 3");
+      segD(svg, X(424.86), M[1], X(517.46), M[1], C.ink, 1.2, "5 2.7");
       /* the page marks O, P, Q, R, S and M with a small cross, not a dot */
       const cross = (x, y, h) => {
-        segD(svg, x - h, y - h * 0.9, x + h, y + h * 0.9, C.ink, 2);
-        segD(svg, x - h, y + h * 0.9, x + h, y - h * 0.9, C.ink, 2);
+        segD(svg, x - h, y - h * 0.93, x + h, y + h * 0.93, C.ink, 1.8);
+        segD(svg, x - h, y + h * 0.93, x + h, y - h * 0.93, C.ink, 1.8);
       };
-      cross(ox, oy, 4 * sc);
-      labD(svg, ox + 14, oy - 8, "O");
+      cross(ox, oy, 5.3 * sc);
+      labD(svg, ox + 11.5 * sc, oy - 4.7 * sc, "O");
       for (const item of SMALL) {
-        cross(X(item[1]), Y(item[2]), 4 * sc);
-        const dx = (item[0] === "P" || item[0] === "S") ? -16 : 15;
-        const dy = (item[0] === "P" || item[0] === "Q") ? -11 : 17;
-        labD(svg, X(item[1]) + dx, Y(item[2]) + dy, item[0]);
+        cross(X(item[1]), Y(item[2]), 5.3 * sc);
+        const LP = { P: [-5.3, -7.9], Q: [5.3, -7.9], S: [-8.2, 2.8], R: [10.3, 2.3] }[item[0]];
+
+        labD(svg, X(item[1]) + LP[0] * sc, Y(item[2]) + LP[1] * sc, item[0]);
       }
-      cross(M[0], M[1], 4 * sc);
-      labD(svg, M[0] + 7, M[1] + 22, "M");
+      cross(M[0], M[1], 5.3 * sc);
+      labD(svg, M[0] + 2.3 * sc, M[1] + 13.5 * sc, "M");
       out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm},\\qquad \\text{PR} = 2 \\times ${f(R)} = ${f(2 * R)}\\text{ cm}`, true,
-        `P 和 M 都在大圓周上，所以 PO 和 OM 都是大圓的半徑：OM 是 ${f(R)} cm，PO 也是 ${f(R)} cm。PR 穿過圓心 O，是直徑 = ${f(2 * R)} cm。`,
+`O 是正方形 PQRS 的中心，P、Q、R、S 到 O 的距離都是對角線的一半，所以 OP = OR。M 到 O 的距離與 P 到 O 的距離相同，所以 PO = OM = ${f(R)} cm。PR 穿過 O，是正方形的一條對角線 = ${f(R)} × 2 = ${f(2 * R)} cm。`,
         { yes: "PO, PR" });
     } else {
       /* q28 - traced element by element from pages/p08.jpg (3.0003 px/pt; page px below).

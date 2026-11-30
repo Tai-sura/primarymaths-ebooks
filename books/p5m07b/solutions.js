@@ -282,7 +282,7 @@ export const SOLUTIONS = [
     boxes: [{
       steps: [
         h("(a)"),
-        t("M and P are both on the large circle, so OM and OP are radii of it."),
+        t("P, Q, R and S are the corners of the square, so OP = OR; M is the same distance from O as P, so PO = OM."),
         m(`PO = OM = ${U("3.2\\ \\text{cm}")}`),
         h("(b)"),
         t("P and R are the two ends of the straight line POR through O, so PR is a diameter."),
