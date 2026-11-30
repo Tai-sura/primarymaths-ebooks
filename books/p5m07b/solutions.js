@@ -122,10 +122,10 @@ export const SOLUTIONS = [
     boxes: [{
       steps: [
         h("(a)"),
-        m(`\\text{smallest diameter} = 8\\ \\text{cm}`, "from the figure"),
-        m(`\\text{radius} = 8 \\div 2 = ${U("4\\ \\text{cm}")}`),
+        m(`\\text{middle radius} = 8\\ \\text{cm}`, "the 8 cm runs from the middle circle's rim to its centre Q"),
+        m(`\\text{small radius} = 8 \\div 2 = ${U("4\\ \\text{cm}")}`, "Q lies on the small circle and the two circles touch at the top, so the middle radius is twice the small radius"),
         h("(b)"),
-        m(`\\text{largest radius} = 2 \\times 8 = 16\\ \\text{cm}`, "twice the smallest diameter"),
+        m(`\\text{largest radius} = 2 \\times 8 = 16\\ \\text{cm}`, "twice the middle radius"),
         m(`\\text{largest diameter} = 16 \\times 2 = ${U("32\\ \\text{cm}")}`),
       ],
     }],
@@ -135,7 +135,7 @@ export const SOLUTIONS = [
     blank: "18",
     boxes: [{
       steps: [
-        t("MN passes through the centres of the 3 small circles, so it is made of 6 radii of 3 cm."),
+        t("MN passes through the centres of the 3 small circles, so it is made of 3 diameters of 6 cm."),
         m(`= 3 \\times 6 = ${U("18\\ \\text{cm}")}`),
       ],
     }],
@@ -226,7 +226,7 @@ export const SOLUTIONS = [
     id: "q20",
     boxes: [{
       steps: [
-        m(`(14 + 14 \\div 2) \\times 14`),
+        m(`(14 + 14 \\div 2) \\times 14`, "each centre lies on the other circle, so the centres are one radius apart: 14 ÷ 2 = 7"),
         m(`= (14 + 7) \\times 14`),
         m(`= 21 \\times 14`),
         m(`= ${U("294\\ \\text{cm}^2")}`),

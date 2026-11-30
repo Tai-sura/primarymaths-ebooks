@@ -64,13 +64,18 @@ function triangleCentres(ra, rb, rc) {
 const PRESETS = ["q18", "q19", "q23", "q24", "q25", "q28"];
 
 function tangentModel(root, start) {
-  /* q24 is a fixed figure - its three centre distances force its three radii - so its blurb
-   * must not offer a slider (maths-lead, 2026-11-30). */
-  root.append(question(start === "q24"
-    ? "這幅圖照印刷原圖畫：三個圓兩兩相切，依圖三個圓心相距 25、15、20 cm，所以三個半徑是 10、15、5 cm。"
-      + "題目給的 XY = 20 cm 和周界 60 cm 只定出中圓半徑 = 10 cm；這幅圖的形狀固定，冇嘢可以拉，所以不設滑桿。"
-    : "六個預設都是同一個模型：相切的圓，圓心距離等於兩個半徑的和；一個圓包含另一個時，"
-      + "圓心距離等於兩個半徑的差。拉滑桿改變其中一個半徑，圖上所有長度會一齊重算。"));
+  /* Each question is its own widget, so each gets its own sentence: there is no preset bar and,
+   * for q28, the slider moves the overlap rather than a radius (maths-lead, 2026-11-30). */
+  const BLURB = {
+    q18: "大圓半徑 30 cm，小圓直徑 = d（用滑桿改）；PQ、QR 都是半徑，所以 RS = 30 − d ÷ 2。",
+    q19: "橙圓半徑 8、綠圓半徑 = r（用滑桿改）、藍圓直徑 48；三圓兩兩相切，所以 FG = r + 8、FH = r + 24、GH = 32。",
+    q23: "菱形每邊 = R + 9，周界 84 → 邊 21 → R = 12（用滑桿改 R）。",
+    q24: "這幅圖照印刷原圖畫：三個圓兩兩相切，依圖三個圓心相距 25、15、20 cm，所以三個半徑是 10、15、5 cm。"
+      + "題目給的 XY = 20 cm 和周界 60 cm 只定出中圓半徑 = 10 cm；這幅圖的形狀固定，冇嘢可以拉，所以不設滑桿。",
+    q25: "P、M 都在大圓周上，所以 PO = OM = 大圓半徑；PR = 2 × OM（用滑桿改大圓半徑）。",
+    q28: "三個大圓半徑都是 7 cm，相鄰兩圓重疊 = v（用滑桿改），所以圓心距 BC = 14 − v；AC = 2 × BC；小圓直徑 = BC。",
+  };
+  root.append(question(BLURB[start] || BLURB.q18));
   const svg = scene(B7W, B7H);
   const out = readout();
 
@@ -299,9 +304,10 @@ for (const [px1, py1, pr] of [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [4
       for (const p of [A, B, Cc]) {
         S("circle", { cx: p[0], cy: p[1], r: R * K, fill: pale, stroke: ink, "stroke-width": 2 }, svg);
       }
-      /* The small circle: orange, finely dashed, 0.989 of BC/2 (the print draws it a touch under
-       * half of BC) and set on C's radius so it touches the big circle at its right point. */
-      const rs = 0.989 * d / 2;
+      /* The small circle: orange, finely dashed, radius = BC/2 so that the caption's relation
+       * (its diameter is BC) is visible on the canvas. The print draws it 0.18 cm smaller (4.82 vs
+       * 5 cm); we keep the exact 5 cm (maths-lead, 2026-11-30). */
+      const rs = d / 2;
       const sc = at(2 * d + (R - rs), 0);
       S("circle", { cx: sc[0], cy: sc[1], r: rs * K, fill: orange, stroke: "#7d6633",
         "stroke-width": 1.8, "stroke-dasharray": "2.2 1.5" }, svg);
