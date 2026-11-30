@@ -285,11 +285,11 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       const sc = 2.0 * (v / 3.2);                // canvas px per printed pt
       const R = v;                               // the big radius in cm (the slider)
       const ox = cx, oy = cy;
-      const X = (p1) => ox + (p1 - 470.8) * sc;
-      const Y = (p1) => oy + (p1 - 286.2) * sc;
+      const X = (p1) => ox + (p1 - 474.05) * sc;
+      const Y = (p1) => oy + (p1 - 285.5) * sc;
       const pink = "#f9d9e6";
-      const SMALL = [["P", 425.1, 238.0, 19.1], ["Q", 515.8, 238.0, 17.5],
-        ["S", 425.0, 333.0, 19.0], ["R", 523.0, 333.0, 19.0]];
+      const SMALL = [["P", 427.33, 240.16, 19.1], ["Q", 515.98, 237.80, 17.5],
+        ["S", 427.35, 330.71, 19.0], ["R", 520.70, 330.77, 19.0]];
       /* Fills first, then every rim: the page draws each circle over the pink of the others,
        * so the big circle's rim stays visible where the small ones sit on it. */
       S("circle", { cx: ox, cy: oy, r: RBIG * sc, fill: pink, stroke: "none" }, svg);
