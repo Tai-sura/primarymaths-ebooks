@@ -64,9 +64,13 @@ function triangleCentres(ra, rb, rc) {
 const PRESETS = ["q18", "q19", "q23", "q24", "q25", "q28"];
 
 function tangentModel(root, start) {
-  root.append(question(
-    "六個預設都是同一個模型：相切的圓，圓心距離等於兩個半徑的和；一個圓包含另一個時，"
-    + "圓心距離等於兩個半徑的差。拉滑桿改變其中一個半徑，圖上所有長度會一齊重算。"));
+  /* q24 is a fixed figure - its three centre distances force its three radii - so its blurb
+   * must not offer a slider (maths-lead, 2026-11-30). */
+  root.append(question(start === "q24"
+    ? "這幅圖照印刷原圖畫：三個圓兩兩相切，依圖三個圓心相距 25、15、20 cm，所以三個半徑是 10、15、5 cm。"
+      + "題目給的 XY = 20 cm 和周界 60 cm 只定出中圓半徑 = 10 cm；這幅圖的形狀固定，冇嘢可以拉，所以不設滑桿。"
+    : "六個預設都是同一個模型：相切的圓，圓心距離等於兩個半徑的和；一個圓包含另一個時，"
+      + "圓心距離等於兩個半徑的差。拉滑桿改變其中一個半徑，圖上所有長度會一齊重算。"));
   const svg = scene(B7W, B7H);
   const out = readout();
 
@@ -86,6 +90,7 @@ function tangentModel(root, start) {
    * single shared control would clamp q25's 3.2 to q18's minimum of 6 and keep q18's label. */
   const SLIDERS = {};
   for (const p of PRESETS) {
+    if (p === "q24") continue;             // the three radii are forced; nothing to drag
     const s = slider(SLIDE[p]);
     s.on((val) => { if (p === id) { v = val; again(); } });
     s.el.hidden = p !== id;
@@ -94,11 +99,15 @@ function tangentModel(root, start) {
   }
 
   function sync() {
+    /* q24: rZ + rX = 25, rZ + rY = 15, rX + rY = 20 has the single solution 10/15/5
+     * (maths-lead, 2026-11-30), so its figure is fixed and it has no slider. */
     v = SLIDE[id].value;
     for (const p of PRESETS) {
+      const s = SLIDERS[p];
+      if (!s) continue;
       const on = p === id;
-      SLIDERS[p].el.hidden = !on;
-      SLIDERS[p].el.style.display = on ? "" : "none";
+      s.el.hidden = !on;
+      s.el.style.display = on ? "" : "none";
     }
   }
 
@@ -172,104 +181,180 @@ function tangentModel(root, start) {
         `四個圓兩兩相切，所以菱形每邊都是一個大半徑加一個小半徑：${R} + 9 = ${f(side)}。周界 = 4 × ${f(side)} = ${f(4 * side)} cm。`,
         { yes: "周界" });
     } else if (id === "q24") {
-      /* Printed figure measured on pages/p06.jpg (3 px/pt): Z (405.0, 667.3) r 34, X (490.0, 667.3)
-       * r 50.7, Y (435.3, 626.7) r 16, so Z and X sit on one line 85.3 pt = 25 cm apart, Y is 9 cm
-       * right and 12 cm above Z, and the page's scale is 3.40 pt/cm. The square keeps its side = the
-       * medium radius (10 cm - the answer's 100 cm2); its corner sits on Z and its two free corners
-       * carry the right angles, as the page draws them. */
-      const m = v, XY = 20, r = 5, R = 15;
-      const YZ = r + m, XZ = R + m;
-      const k = 250 / 27;
-      const Z = [cx - 150, cy + 60], X = [Z[0] + 25 * k, Z[1]];
-      const yx = (YZ * YZ + 625 - XY * XY) / 50;
-      const yy = Math.sqrt(Math.max(0, YZ * YZ - yx * yx));
-      const Y = [Z[0] + yx * k, Z[1] - yy * k];
-      circleD(svg, X[0], X[1], R * k, "#e8f1fb");
-      circleD(svg, Z[0], Z[1], m * k, "#dcecd2");
-      circleD(svg, Y[0], Y[1], r * k, "#fbe3c0");
-      for (const [a, b] of [[Z, Y], [Y, X], [Z, X]]) segD(svg, a[0], a[1], b[0], b[1], C.ink, 1.6);
-      const ux = (Y[0] - Z[0]) / (YZ * k), uy = (Y[1] - Z[1]) / (YZ * k);
-      const rot = (vx, vy, a) => [vx * Math.cos(a) - vy * Math.sin(a), vx * Math.sin(a) + vy * Math.cos(a)];
-      const d1 = rot(ux, uy, -Math.PI / 4), d2 = rot(ux, uy, Math.PI / 4);
-      const sq = m * k;
-      const c1 = [Z[0] + sq * d1[0], Z[1] + sq * d1[1]];
-      const c2 = [Z[0] + sq * d2[0], Z[1] + sq * d2[1]];
-      const c3 = [c1[0] + (c2[0] - Z[0]), c1[1] + (c2[1] - Z[1])];
-      S("polygon", { points: [Z, c1, c3, c2].map((q) => q.join(",")).join(" "),
-        fill: "#b9c2c8", "fill-opacity": 0.72, stroke: C.ink, "stroke-width": 1.6 }, svg);
-      const mark = (p0, a, b, size = 11) => {
-        const u = [a[0] - p0[0], a[1] - p0[1]], w = [b[0] - p0[0], b[1] - p0[1]];
-        const lu = Math.hypot(...u) || 1, lw = Math.hypot(...w) || 1;
-        const p1 = [p0[0] + (u[0] / lu) * size, p0[1] + (u[1] / lu) * size];
-        const p2 = [p0[0] + (u[0] / lu + w[0] / lw) * size, p0[1] + (u[1] / lu + w[1] / lw) * size];
-        const p3 = [p0[0] + (w[0] / lw) * size, p0[1] + (w[1] / lw) * size];
-        S("path", { d: `M${p1[0]},${p1[1]} L${p2[0]},${p2[1]} L${p3[0]},${p3[1]}`, fill: "none", stroke: C.ink, "stroke-width": 1.4 }, svg);
-      };
-      mark(c1, Z, c3);
-      mark(c2, Z, c3);
-      for (const [pt, nm, dx, dy] of [[Z, "Z", -18, 6], [Y, "Y", -6, -12], [X, "X", 12, 16], [c2, "W", 14, 14]]) {
-        dotD(svg, pt[0], pt[1]);
-        labD(svg, pt[0] + dx, pt[1] + dy, nm);
+      /* Traced from pages/p06.jpg at 3.0003 px/pt. Circles: Z (404.87,667.41) r 34,
+       * Y (435.60,626.52) r 17, X (490.06,667.46) r 51 - centres and radii both from
+       * a 720-ray sub-pixel refit of the printed rings (maths-lead, 2026-11-30), so the
+       * three tangencies land within 0.2 pt: ZX 85.19 - 85 = +0.19, ZY 51.15 - 51 = +0.15,
+       * XY 68.13 - 68 = +0.13 (rZ + rX = 85, rZ + rY = 51, rX + rY = 68: 10/15/5 cm x 3.40).
+       * Shaded square: corners (407.00,667.33) (424.33,641.67) (451.67,659.67) (430.33,686.33),
+       * sides 30.09/32.73/34.15/30.97 pt, bbox 44.67 x 44.67 pt - about 9.4 cm, i.e. the same
+       * 10 cm the answer works out, drawn slightly small by hand. The earlier "115.9 x 109.6 pt"
+       * was a colour mask that also caught the anti-aliased halo of every printed line and the
+       * grey gradient; it is not the square. */
+      const sc = 2.0 * (v / 10);
+      /* Centre the figure: it spans page x 370.9..541.1, y 609.5..721.6, so at 2 px/pt its
+       * 340 x 224 canvas box sits at (110.0, 62.9). */
+      const ox = 178, oy = 177;
+      const X = (p1) => ox + (p1 - 405.0) * sc;
+      const Y = (p1) => oy + (p1 - 666.7) * sc;
+const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = [459.33, 708.33];
+for (const [px1, py1, pr] of [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [490.06, 667.46, 51.0]]) {
+        S("circle", { cx: X(px1), cy: Y(py1), r: pr * sc, fill: "#fff", stroke: C.ink, "stroke-width": 1.8 }, svg);
       }
-      out.set(`\\text{square} = ${m} \\times ${m} = ${f(m * m)}\\text{ cm}^2`, true,
-        `XY = 20，三角形 XYZ 周界 = 20 + ${f(YZ)} + ${f(XZ)} = ${f(20 + YZ + XZ)} cm。陰影正方形的邊 = 中圓半徑 ${m} cm（印刷圖冇標這個關係），面積 = ${m} × ${m} = ${f(m * m)} cm²。`,
+      /* The square's own corners, copied from the print and scaled about its left corner, so at
+       * the slider's default the canvas is the page's own layout. */
+      const LC = [407.00, 667.33];
+      const sq = [[407.00, 667.33], [424.33, 641.67], [451.67, 659.67], [430.33, 686.33]]
+        .map((q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10]);
+      S("polygon", { points: sq.map((q) => `${X(q[0])},${Y(q[1])}`).join(" "),
+        fill: "#9aa0a6", "fill-opacity": 0.55, stroke: C.ink, "stroke-width": 1.6 }, svg);
+      /* Every other line on the print: triangle XYZ, the two short legs from the square's top and
+       * bottom corners, and X to W. Measured on the page by ink coverage along each candidate
+       * segment (a line is printed only where the ink fraction is 1.00). */
+      const seg = (a, b) => segD(svg, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), C.ink, 1.6);
+      seg(Zp, Xp); seg(Zp, Yp); seg(Yp, Xp);
+      seg(sq[1], Yp); seg(sq[3], Wp); seg(Xp, Wp);
+      const mark = (corner, a1, b1, size = 9) => {
+        const u = [a1[0] - corner[0], a1[1] - corner[1]], w = [b1[0] - corner[0], b1[1] - corner[1]];
+        const lu = Math.hypot(...u) || 1, lw = Math.hypot(...w) || 1;
+        const p1 = [corner[0] + (u[0] / lu) * size, corner[1] + (u[1] / lu) * size];
+        const p2 = [corner[0] + (u[0] / lu + w[0] / lw) * size, corner[1] + (u[1] / lu + w[1] / lw) * size];
+        const p3 = [corner[0] + (w[0] / lw) * size, corner[1] + (w[1] / lw) * size];
+        S("path", { d: `M${p1[0]},${p1[1]} L${p2[0]},${p2[1]} L${p3[0]},${p3[1]}`, fill: "none", stroke: C.ink, "stroke-width": 1.3 }, svg);
+      };
+      /* The page marks its two right angles at Y (between Y to the square's top corner and YX,
+       * measured 89.6 deg) and at W (between W to the square's bottom corner and WX, 89.8 deg). */
+      mark([X(Yp[0]), Y(Yp[1])], [X(sq[1][0]), Y(sq[1][1])], [X(Xp[0]), Y(Xp[1])]);
+      mark([X(Wp[0]), Y(Wp[1])], [X(sq[3][0]), Y(sq[3][1])], [X(Xp[0]), Y(Xp[1])]);
+      /* Letter positions are the ink centroids measured off the page, not offsets from the dots.
+       * labD draws on the baseline, so each label is pushed down by the measured 5 px rise. */
+      for (const [px1, py1, nm, lx, ly] of [[Zp[0], Zp[1], "Z", 398.45, 668.14], [Yp[0], Yp[1], "Y", 427.61, 625.07],
+        [Xp[0], Xp[1], "X", 496.69, 667.41], [Wp[0], Wp[1], "W", 456.6, 717.1]]) {
+        dotD(svg, X(px1), Y(py1));
+        labD(svg, X(lx), Y(ly) + 5, nm);
+      }
+      out.set(`\\text{square} = ${v} \\times ${v} = ${f(v * v)}\\text{ cm}^2`, true,
+        `兩圓相切，所以圓心距 = 兩個半徑的和：XY = 大圓半徑 + 小圓半徑 = 20 cm。三角形 XYZ 周界 60 cm，所以 XZ + YZ = 40 cm；XZ 和 YZ 合起來 = XY 再加 2 個中圓半徑 = 20 + 2 × 中圓半徑，所以 2 × 中圓半徑 = 20，中圓半徑 = 10 cm。陰影正方形的邊 = 中圓半徑 = 10 cm，面積 = 10 × 10 = 100 cm²。印刷圖只是示意，邊長以計算為準。`,
         { yes: "面積" });
     } else if (id === "q25") {
-      /* The page (p07) shows one big circle with four equal small circles whose centres P Q R S lie
-       * on its rim in a square, O at the centre, M at the bottom of the rim, so PO = OM = R and PR
-       * is a diameter. Measured there: big circle r 45.3 pt and a small circle's centre 66.5 pt from
-       * O - the print is NOT to scale, which is why this follows the tangency instead. */
-      const R = v, r = 0.30 * R, k = 230 / (2 * R);   // maths-lead's measurement: small r = 0.30R
-      S("circle", { cx, cy, r: R * k, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
-      const pts = [];
-      for (let i = 0; i < 4; i++) {
-        const a = (-135 + 90 * i) * Math.PI / 180;
-        pts.push([cx + R * k * Math.cos(a), cy + R * k * Math.sin(a)]);
+      /* Traced element by element from pages/p07.jpg. The printed figure is not symmetric: big
+       * circle O r 64 pt; small circles P r 19.1, Q r 17.5, S r 19.0, R r 19.0 whose centres sit
+       * on the big circle; M on the rim at the bottom. Everything is held in printed pt and scaled
+       * once by R/3.2, so at the slider's default the canvas is the page's own layout. */
+      const sc = 2.0 * (v / 3.2);                // canvas px per printed pt
+      const R = v;                               // the big radius in cm (the slider)
+      const ox = cx, oy = cy;
+      const X = (p1) => ox + (p1 - 470.8) * sc;
+      const Y = (p1) => oy + (p1 - 286.2) * sc;
+      const pink = "#f9d9e6";
+      S("circle", { cx: ox, cy: oy, r: 64 * sc, fill: pink, stroke: C.ink, "stroke-width": 2 }, svg);
+      const SMALL = [["P", 425.1, 238.0, 19.1], ["Q", 515.8, 238.0, 17.5],
+        ["S", 425.0, 333.0, 19.0], ["R", 523.0, 333.0, 19.0]];
+      for (const item of SMALL) {
+        S("circle", { cx: X(item[1]), cy: Y(item[2]), r: item[3] * sc, fill: pink, stroke: C.ink, "stroke-width": 2 }, svg);
       }
-      for (const p of pts) circleD(svg, p[0], p[1], r * k, "#f7dcea");
-      S("circle", { cx, cy, r: R * k, fill: "none", stroke: C.ink, "stroke-width": 2.6 }, svg);
-      for (let i = 0; i < 4; i++) segD(svg, pts[i][0], pts[i][1], pts[(i + 1) % 4][0], pts[(i + 1) % 4][1], C.ink, 1.4);
-      segD(svg, pts[0][0], pts[0][1], pts[2][0], pts[2][1], C.ink, 1.4);
-      dotD(svg, cx, cy);
-      labD(svg, cx + 10, cy - 8, "O");
-      const nm = ["P", "Q", "R", "S"];
-      pts.forEach((p, i) => { dotD(svg, p[0], p[1]); labD(svg, p[0] - 16, p[1] - 8, nm[i]); });
-      const M = [cx, cy + R * k];
-      segD(svg, cx, cy, M[0], M[1], C.grey, 1.2, "5 4");
-      dotD(svg, M[0], M[1]);
-      labD(svg, M[0], M[1] + 20, "M");
+      const at = (nm) => { const s1 = SMALL.find((q) => q[0] === nm); return [X(s1[1]), Y(s1[2])]; };
+      const P = at("P"), Q = at("Q"), Rr = at("R"), Sp = at("S");
+      for (const seg1 of [[P, Q], [Q, Rr], [Rr, Sp], [Sp, P]]) segD(svg, seg1[0][0], seg1[0][1], seg1[1][0], seg1[1][1], C.ink, 1.3);
+      segD(svg, P[0], P[1], Rr[0], Rr[1], C.ink, 1.3);
+      const M = [X(472.5), Y(351.5)];
+      segD(svg, ox, oy, M[0], M[1], C.ink, 1.2, "4 3");
+      dotD(svg, ox, oy);
+      labD(svg, ox + 12, oy - 8, "O");
+      for (const item of SMALL) {
+        dotD(svg, X(item[1]), Y(item[2]));
+        const dx = (item[0] === "P" || item[0] === "S") ? -20 : 18;
+        const dy = (item[0] === "P" || item[0] === "Q") ? -6 : 18;
+        labD(svg, X(item[1]) + dx, Y(item[2]) + dy, item[0]);
+      }
+      labD(svg, M[0] + 14, M[1] + 4, "M");
       out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm},\\qquad \\text{PR} = 2 \\times ${f(R)} = ${f(2 * R)}\\text{ cm}`, true,
         `P 和 M 都在大圓周上，所以 PO 和 OM 都是大圓的半徑：OM 是 ${f(R)} cm，PO 也是 ${f(R)} cm。PR 穿過圓心 O，是直徑 = ${f(2 * R)} cm。`,
         { yes: "PO, PR" });
     } else {
-      /* The page (p08) shows three equal circles in a row, overlapping 4 cm, centres A B C on one
-       * line, with an orange small circle of diameter BC beside C. Measured there: large r 48.3 pt
-       * (7 cm), centre distance 70 pt (10 cm), scale 7 pt/cm. */
-      const R = 7, ov = v, AB = 2 * R - ov, r = AB / 2;
-      const k = 430 / (2 * AB + 2 * R);
-      const A = [30 + R * k, cy], B = [A[0] + AB * k, cy], Cc = [A[0] + 2 * AB * k, cy];
-      for (const p of [A, B, Cc]) circleD(svg, p[0], p[1], R * k, "#f7f0a6");
-      circleD(svg, (B[0] + Cc[0]) / 2, cy, r * k, "#f2b439");
-      segD(svg, A[0], A[1], Cc[0], Cc[1], C.ink, 1.4);
-      for (const [p, nm] of [[A, "A"], [B, "B"], [Cc, "C"]]) { dotD(svg, p[0], p[1]); labD(svg, p[0], p[1] - 14, nm); }
-      segD(svg, A[0], A[1], A[0], A[1] - R * k, C.ink, 1.2);
-      labD(svg, A[0] + 16, A[1] - R * k * 0.55, "7 cm", C.ink, "start");
-      for (const [p1, p2] of [[A, B], [B, Cc]]) {
-        const x1 = p2[0] - R * k, x2 = p1[0] + R * k, yy = cy + R * k + 34;
-        segD(svg, x1, cy + R * k - 40, x1, yy + 10, C.grey, 1.1, "5 4");
-        segD(svg, x2, cy + R * k - 40, x2, yy + 10, C.grey, 1.1, "5 4");
-        segD(svg, x1, yy, x2, yy, C.ink, 1.6);
-        for (const x of [x1, x2]) segD(svg, x, yy - 6, x, yy + 6, C.ink, 1.6);
-        labD(svg, (x1 + x2) / 2, yy + 26, `${f(ov)} cm`, C.ink);
+      /* q28 - traced element by element from pages/p08.jpg (3.0003 px/pt; page px below).
+       * Radial stroke fits (48 rays, outlier-rejected, rms 0.6-0.8 px): A (619.93, 610.91)
+       * r 145.71; B (829.87, 611.64) r 145.77; C (1038.80, 612.57) r 145.54 - the three circles
+       * are identical to 0.2 px and the centres are collinear (slope 1.66/418.9 = 0.227 deg).
+       * Small circle (1081.84, 611.31) r 103.55 (rms 0.45), i.e. 0.711 of R and set on C's radius
+       * so its right edge touches the big circle there - NOT centred on the middle of BC.
+       * Guides: x 683 / 766 / 893 / 976, from the centre line (y 611) down to 816, solid for the
+       * first 30 px then 12-on / 5-off. Dimension arrows y 792.5, x 682..767, heads at both ends.
+       * "4 cm" ink centres (724.5, 817) and (936, 818); "7 cm" (568, 552.5); the 7 cm line runs up
+       * from x 620 at A's centre to the top of the circle. Letters ink centres A (619.5, 629.5),
+       * B (827.5, 630.5), C (1041, 631); the printed centre marker is a small X, not a dot.
+       * Strokes: big circles 3 px (1 pt), centre line 3.5 px, 7 cm line 1 px. Colours: pale
+       * #f0ef95, orange #f3c62d, ink #766c6a. Page scale of the figure is 20.9 px/cm (the 7 cm
+       * radius is drawn 145.7 px), so one printed px is q = K / 20.9 canvas px. */
+      const PXCM = 20.9, K = 13.9, q = K / PXCM;   // canvas px per cm, and per printed px
+      const TILT = 0.003963;                       // rad, from the three measured centres
+      const ux = Math.cos(TILT), uy = Math.sin(TILT);
+      const nx = -uy, ny = ux;                     // "down" normal of the tilted axis
+      const AX = 107, AY = 150;                    // A's centre on the canvas
+      const at = (along, down) => [AX + (ux * along + nx * down) * K,
+        AY + (uy * along + ny * down) * K];
+      const pale = "#f0ef95", orange = "#f3c62d", ink = "#766c6a", ink2 = "#4a423c";
+      const R = 7, d = 2 * R - v;                  // cm: AB = BC = d, adjacent overlap = v
+      const A = [AX, AY], B = at(d, 0), Cc = at(2 * d, 0);
+      for (const p of [A, B, Cc]) {
+        S("circle", { cx: p[0], cy: p[1], r: R * K, fill: pale, stroke: ink, "stroke-width": 2 }, svg);
       }
-      out.set(`\\text{AC} = 2 \\times (14 - ${v}) = ${f(2 * AB)}\\text{ cm},\\quad \\text{small } d = ${f(2 * r)}\\text{ cm}`, true,
-        `大圓直徑 14 cm，兩個圓重疊 ${v} cm，所以圓心距 = 14 − ${v} = ${f(AB)} cm；AC = 2 × ${f(AB)} = ${f(2 * AB)} cm。小圓直徑等於 BC 的距離 = ${f(2 * r)} cm（印刷圖畫得略細），半徑 = ${f(r)} cm。`,
+      /* The small circle: orange, finely dashed, 0.989 of BC/2 (the print draws it a touch under
+       * half of BC) and set on C's radius so it touches the big circle at its right point. */
+      const rs = 0.989 * d / 2;
+      const sc = at(2 * d + (R - rs), 0);
+      S("circle", { cx: sc[0], cy: sc[1], r: rs * K, fill: orange, stroke: "#7d6633",
+        "stroke-width": 1.8, "stroke-dasharray": "2.2 1.5" }, svg);
+      /* centre line A..C and the printed X marks at the three centres */
+      segD(svg, A[0], A[1], Cc[0], Cc[1], ink2, 2.2);
+      for (const p of [A, B, Cc]) {
+        const h = 4.6;
+        segD(svg, p[0] - h, p[1] - h * 0.93, p[0] + h, p[1] + h * 0.93, ink2, 2);
+        segD(svg, p[0] - h, p[1] + h * 0.93, p[0] + h, p[1] - h * 0.93, ink2, 2);
+      }
+      /* the printed radius line: straight up from A's centre to the top of the circle */
+      segD(svg, A[0], A[1], A[0], A[1] - R * K, ink, 1.2);
+      T(svg, A[0] - 2.48 * K, A[1] - 2.79 * K, "7 cm", {
+        "font-size": 19, "font-weight": 700, fill: ink2, "text-anchor": "middle", "dominant-baseline": "middle",
+      });
+      /* Two overlap dimensions. Each guide drops from the two tangent points where the circles
+       * cross the centre line, so the span between them IS the overlap. */
+      for (const a1 of [0, d]) {
+        const g1 = at(a1 + R, 0), g2 = at(a1 + d - R, 0);
+        for (const g of [g1, g2]) {
+          const t1 = [g[0] + nx * 1.43 * K, g[1] + ny * 1.43 * K];
+          const t2 = [g[0] + nx * 9.81 * K, g[1] + ny * 9.81 * K];
+          segD(svg, g[0], g[1], t1[0], t1[1], ink2, 2);
+          segD(svg, t1[0], t1[1], t2[0], t2[1], ink2, 2, "5.7 2.4");
+        }
+        const yA = [g1[0] + nx * 8.68 * K, g1[1] + ny * 8.68 * K];
+        const yB = [g2[0] + nx * 8.68 * K, g2[1] + ny * 8.68 * K];
+        segD(svg, yA[0], yA[1], yB[0], yB[1], ink2, 2);
+        for (const [tip, sgn] of [[yA, -1], [yB, 1]]) {
+          const bx = tip[0] - ux * sgn * 5.2, by = tip[1] - uy * sgn * 5.2;
+          S("path", { d: `M${tip[0]},${tip[1]} L${bx + nx * 3.3},${by + ny * 3.3} L${bx - nx * 3.3},${by - ny * 3.3} Z`,
+            fill: ink2 }, svg);
+        }
+        const mid = at(a1 + d / 2, 9.86);
+        T(svg, mid[0], mid[1], `${f(v)} cm`, {
+          "font-size": 19, "font-weight": 700, fill: ink2, "text-anchor": "middle", "dominant-baseline": "middle",
+        });
+      }
+      /* letters, 0.89 cm below each centre as printed */
+      const L = (p, nm) => T(svg, p[0], p[1] + 0.89 * K + 5.6, nm, {
+        "font-size": 21, "font-weight": 700, fill: ink2, "text-anchor": "middle",
+      });
+      L(A, "A"); L(B, "B"); L(Cc, "C");
+      out.set(`\\text{AC} = 2 \\times \\text{BC} = 2 \\times ${f(d)} = ${f(2 * d)}\\text{ cm},\\quad \\text{small } d = ${f(d)}\\text{ cm}`, true,
+        `三個大圓半徑都是 7 cm，相鄰兩圓重疊 4 cm，所以圓心距 BC = 14 − 4 = 10 cm；AC = 2 × 10 = 20 cm。印刷把小圓畫在 C 的右邊（圓周貼住第三個大圓的右端），但它的直徑 = BC（相鄰兩個大圓的圓心距）= 10 cm，半徑 = 5 cm。`,
         { yes: "AC" });
     }
   }
 
   sync();
-  root.append(svg, SLIDERS[id].el, out.el);
+  /* q24 has no slider, so only the canvas and the readout are appended for it. */
+  const ctl = SLIDERS[id] ? SLIDERS[id].el : null;
+  root.append(...(ctl ? [svg, ctl, out.el] : [svg, out.el]));
   again();
 }
 
