@@ -206,9 +206,31 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       const CIRCLES = [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [490.06, 667.46, 51.0]];
       /* The square's own corners, copied from the print and scaled about its left corner, so at
        * the slider's default the canvas is the page's own layout. */
-      const LC = [407.00, 667.33];
-      const sq = [[407.00, 667.33], [424.33, 641.67], [451.67, 659.67], [430.33, 686.33]]
-        .map((q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10]);
+      /* The shaded area reaches the circles, as the page draws it: its left corner is the Z centre,
+       * and the top and bottom corners run on until they meet the circumference that is next to
+       * them (Y above, Z below). The right corner keeps the measured spot. */
+      const RAW = [[404.87, 667.41], [424.33, 641.67], [451.67, 659.67], [430.33, 686.33]];
+      const CENT = [428.33, 663.94];
+      const C3 = [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [490.06, 667.46, 51.0]];
+      /* push a corner out along its own ray until it lands on the first circumference it meets */
+      const toRim = (c) => {
+        const ux0 = c[0] - CENT[0], uy0 = c[1] - CENT[1];
+        const L0 = Math.hypot(ux0, uy0) || 1;
+        const ux = ux0 / L0, uy = uy0 / L0;
+        let best = 0;
+        for (const [ox, oy, r] of C3) {
+          const dx = c[0] - ox, dy = c[1] - oy;
+          const b = 2 * (dx * ux + dy * uy), cc = dx * dx + dy * dy - r * r;
+          const disc = b * b - 4 * cc;
+          if (disc < 0) continue;
+          const t1 = (-b - Math.sqrt(disc)) / 2 > 0 ? (-b - Math.sqrt(disc)) / 2 : (-b + Math.sqrt(disc)) / 2;
+          if (t1 > 0 && (best === 0 || t1 < best)) best = t1;
+        }
+        return best > 0 ? [c[0] + ux * best, c[1] + uy * best] : c;
+      };
+      const SQ0 = [RAW[0], toRim(RAW[1]), RAW[2], toRim(RAW[3])];
+      const LC = SQ0[0];
+      const sq = SQ0.map((q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10]);
       const sqPts = sq.map((q) => `${X(q[0])},${Y(q[1])}`).join(" ");
       /* Fills first, then every stroke. The page draws each circle's arc over the grey square
        * (see pages/p06.jpg), so drawing the grey fill last would wash those arcs out. */
