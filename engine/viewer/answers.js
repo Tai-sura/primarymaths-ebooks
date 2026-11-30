@@ -774,7 +774,8 @@ export function buildOverlay(page, overlay) {
       chip.type = "button";
       chip.className = "ans-chip";
       chip.dataset.q = q.id;
-      chip.textContent = "?";
+      /* The same ▸ as every other question's Play: a book never shows two kinds. */
+chip.textContent = "▸";
       chip.title = `Show the worked solution for question ${q.label || q.id}`;
       chip.setAttribute("aria-label", chip.title);
       Object.assign(chip.style, {
