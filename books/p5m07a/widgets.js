@@ -283,24 +283,42 @@ function circlesInRow(root, card, { count = 4, start = 24, overlap = false } = {
     /* With overlap (the printed figure) every centre is one radius from the next, so AB is cut
      * into five equal parts - the five the PPT numbers 1 to 5. Tick them, and name one part r. */
     if (overlap && (!bar || bar.get() >= 1)) {
-      for (let i = 1; i <= count; i++) {
-        const xt = xa + i * gap;
-        seg(svg, xt, y + R + 21, xt, y + R + 31, C.green, { width: 2 });
+      /* The teacher's slide: AB is five equal parts of one radius, each in its own colour, and the
+       * points A C D E F B are the ends and the four centres. */
+      const cols = [C.red, C.pink, C.green, C.blue, C.amber];
+      const names = ["A", "C", "D", "E", "F", "B"];
+      for (let i = 0; i <= count; i++) {
+        const a = xa + i * gap, b = xa + (i + 1) * gap;
+        seg(svg, a, y, b, y, cols[i % cols.length], { width: 5 });
       }
-      lab(svg, xa + gap / 2 - 4, y + R + 18, "r", C.green);
+      for (let i = 0; i <= count + 1; i++) {
+        const xt = xa + i * gap;
+        T(svg, xt, y - 12, names[i] || "", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.ink,
+          "text-anchor": "middle", stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+      }
+      /* one part measured, as the slide brackets it */
+      seg(svg, xa, y + 26, xa + gap, y + 26, C.ink, { width: 1.6 });
+      for (const x of [xa, xa + gap]) seg(svg, x, y + 21, x, y + 31, C.ink, { width: 1.6 });
+      T(svg, xa - 10, y + 30, `${r} cm`, { class: "g-lab", "font-size": 14, "font-weight": 700, fill: C.ink,
+        "text-anchor": "end", stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
       lab(svg, x0 + R + 2 * gap, y - R - 12, `d = ${2 * r} cm`, C.ink);
     }
     seg(svg, xa, y + R + 26, xb, y + R + 26, C.ink, { width: 2 });
     for (const x of [xa, xb]) seg(svg, x, y + R + 21, x, y + R + 31, C.ink, { width: 2 });
     T(svg, (xa + xb) / 2 - 22, y + R + 20, "AB", { class: "g-lab", "font-size": 16, "font-weight": 700, fill: C.ink });
     lab(svg, x0 + R + 6, y - R - 10, overlap ? `r = ${r} cm` : `2r = ${2 * r} cm`, C.green);
+    const five = !overlap || !bar || bar.get() >= 1;
     out.set(
       overlap
-        ? `\\text{AB} = ${count - 1}r + d = ${(count - 1) * r} + ${2 * r} = ${(count - 1) * r + 2 * r}\\text{ cm}`
+        ? five
+          ? `\\text{AB} = ${r} \\times ${count + 1} = ${(count + 1) * r}\\text{ cm}`
+          : `\\text{AB} = ${count - 1}r + d = ${(count - 1) * r} + ${2 * r} = ${(count - 1) * r + 2 * r}\\text{ cm}`
         : `\\text{AB} = ${count - 1} \\times ${2 * r} = ${(count - 1) * 2 * r}\\text{ cm}`,
       true,
       overlap
-        ? `${count} 個圓相同，每個圓經過下一個圓的圓心，所以相鄰圓心相距 ${r} cm（即一個半徑）。AB 由第一個圓最左點到最後一個圓最右點 = ${count - 1}r + d = ${(count - 1) * r} + ${2 * r} = ${(count - 1) * r + 2 * r} cm。`
+        ? five
+          ? `${count} 個圓相同，每個圓經過下一個圓的圓心，所以相鄰圓心相距 ${r} cm（即一個半徑）。AB 由第一個圓最左點到最後一個圓最右點，剛好是 ${count + 1} 段 ${r} cm：${r} × ${count + 1} = ${(count + 1) * r} cm（也等於 ${count - 1}r + d）。`
+          : `${count} 個圓相同，每個圓經過下一個圓的圓心，所以相鄰圓心相距 ${r} cm（即一個半徑），直徑 d = ${2 * r} cm。AB 由第一個圓最左點到最後一個圓最右點 = ${count - 1}r + d。`
         : `${count} 個圓排成一行，圓心同圓心之間有 ${count - 1} 個直徑；每個直徑 ${2 * r} cm。`,
       { yes: "AB" },
     );
@@ -686,7 +704,7 @@ function threeInDiameter(root, card) {
   const A_P = 225 * DEG;              // P: upper left
   const A_Q = 166 * DEG;              // Q: left, a little below O
   const rSlider = slider({ label: "\u5927\u5713\u534A\u5F91 OQ\uFF08cm\uFF09", min: 3, max: 12, step: 1.5, value: 9, play: false });
-  const bar = stepBar(4, () => again());
+  const bar = stepBar(5, () => again());
 
   function again() {
     const rc = rSlider.get();
@@ -716,6 +734,30 @@ function threeInDiameter(root, card) {
       }
     }
     if (step >= 4) {
+      /* OP = 3r: the radius is three small radii end to end - P to S, S to T, T to O, where S is
+       * the first small circle's centre and T is where circles 1 and 2 meet. Same colour as the
+       * answer note, drawn on the radius so a reader sees one line cut into three equal parts. */
+      const dx = (cx - P[0]) / R, dy = (cy - P[1]) / R;      // P -> O, unit
+      const cut = (k) => [P[0] + dx * R * k, P[1] + dy * R * k];
+      const S1 = cut(1 / 3), T1 = cut(2 / 3);
+      const nx = -dy, ny = dx;
+      for (const [a, b] of [[P, S1], [S1, T1], [T1, [cx, cy]]]) {
+        seg(svg, a[0], a[1], b[0], b[1], C.pink, { width: 4 });
+      }
+      for (const pt of [S1, T1]) {
+        seg(svg, pt[0] - nx * 7, pt[1] - ny * 7, pt[0] + nx * 7, pt[1] + ny * 7, C.pink, { width: 2.4 });
+      }
+      if (R >= 78) {
+        for (const k of [1 / 6, 3 / 6, 5 / 6]) {
+          const mid = cut(k);
+          T(svg, mid[0] + nx * 17, mid[1] + ny * 17 + 5, "r",
+            { class: "g-lab", "font-size": 13, "font-weight": 700, fill: C.pink,
+              stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+        }
+      }
+    }
+
+    if (step >= 5) {
       for (const k of [-2 / 3, 0, 2 / 3]) {
         const ccx = cx + R * k * Math.cos(A_P), ccy = cy + R * k * Math.sin(A_P);
         S("circle", { cx: ccx, cy: ccy, r: rs, fill: "none", stroke: C.amber, "stroke-width": 3 }, svg);
@@ -741,9 +783,12 @@ function threeInDiameter(root, card) {
     } else if (step === 3) {
       out.set(`3 \\times \\text{\u5C0F\u5713\u76F4\u5F91} = \\text{PR} = ${2 * rc}\\text{ cm}`, true,
         "\u4E09\u500B\u5C0F\u5713\u540C\u6A23\u5927\u5C0F\uFF0C\u76F4\u5F91\u63A5\u9F8D\u6392\u6210 PR\uFF0C\u6240\u4EE5\u6BCF\u500B\u5C0F\u5713\u7684\u76F4\u5F91\u662F PR \u7684\u4E09\u5206\u4E4B\u4E00\u3002", { yes: "3 \u500B" });
+    } else if (step === 4) {
+      out.set(`\\text{OP} = 3r \\Rightarrow r = ${rc} \\div 3 = ${fmt(rc / 3)}\\text{ cm}`, true,
+        "\u628A\u534A\u5F91 OP \u5206\u6210\u4E09\u7B49\u4EFD\uFF1APS\u3001ST\u3001TO \u6BCF\u4E00\u6BB5\u5C31\u662F\u4E00\u500B\u5C0F\u5713\u7684\u534A\u5F91 r\u3002\u6240\u4EE5 r = OP \u00F7 3\u3002", { yes: "OP = 3r" });
     } else {
       const sd = (2 * rc) / 3;
-      out.set(`\\text{\u5C0F\u5713\u76F4\u5F91} = ${2 * rc} \\div 3 = ${fmt(sd)}\\text{ cm},\\qquad \\text{\u534A\u5F91} = ${fmt(sd / 2)}\\text{ cm}`, true,
+      out.set(`\\text{\u76F4\u5F91} = 2 \\times ${fmt(rc / 3)} = ${fmt(sd)}\\text{ cm},\\qquad 3 \\times ${fmt(sd)} = ${2 * rc} = \\text{PR}\ \\checkmark`, true,
         `\u6BCF\u500B\u5C0F\u5713\u7684\u76F4\u5F91\u662F ${fmt(sd)} cm\uFF0C\u534A\u5F91\u662F ${fmt(sd / 2)} cm\u3002\u62C9\u52D5\u4E0B\u9762\u7684\u6ED1\u687F\uFF0C\u4E09\u500B\u5C0F\u5713\u6703\u8DDF\u5927\u5713\u4E00\u9F4A\u8B8A\u3002`, { yes: "\u7B54\u6848" });
     }
   }
@@ -771,7 +816,7 @@ function twoSmallCircles(root, card) {
   const AC = 39;                       // cm, the printed given
 
   const rSlider = slider({ label: "\u5927\u5713\u534A\u5F91 R\uFF08cm\uFF09", min: 10, max: 20, step: 1, value: 15, play: false });
-  const bar = stepBar(4, () => again());
+  const bar = stepBar(7, () => again());
   const A_D = 225 * DEG;               // D: up and to the left (screen angles: y grows down)
   const A_A = 315 * DEG;               // A: up and to the right
 
@@ -790,12 +835,36 @@ function twoSmallCircles(root, card) {
 
     if (step >= 1) {
       seg(svg, bx, by, D[0], D[1], C.green, { width: 3 });
-      T(svg, 251, 197, "BD", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.green, "text-anchor": "end", stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+      if (step < 4) T(svg, 251, 197, "BD", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.green, "text-anchor": "end", stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
     }
     if (step >= 2) {
       seg(svg, A[0], A[1], Cpt[0], Cpt[1], C.red, { width: 3 });
-      T(svg, 313, 197, "AB", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.red, stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
-      T(svg, 258, 281, "BC", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.red, stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+      if (step < 4) T(svg, 313, 197, "AB", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.red, stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+      if (step < 4) T(svg, 258, 281, "BC", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.red, stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+    }
+
+    const E = [bx + R * PX_PER_CM * Math.cos(A_A), by + R * PX_PER_CM * Math.sin(A_A)];
+    const Fp = [bx + R * PX_PER_CM * Math.cos(A_D), by + R * PX_PER_CM * Math.sin(A_D)];
+    if (step >= 4) {
+      /* (b) splits the two centre lines where they cross the big rim: AE is a small radius and EC
+       * the big diameter; DF is a small radius and BF the big radius - the teacher's slide. */
+      const put = (a, b, txt, col, ox, oy, anchor) => T(svg,
+        (a[0] + b[0]) / 2 + ox, (a[1] + b[1]) / 2 + oy, txt,
+        { class: "g-lab", "font-size": 13, "font-weight": 700, fill: col, "text-anchor": anchor || "middle",
+          stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+      seg(svg, A[0], A[1], E[0], E[1], C.amber, { width: 4 });
+      seg(svg, E[0], E[1], Cpt[0], Cpt[1], C.blue, { width: 2, dash: "7 5" });
+      seg(svg, bx, by, Fp[0], Fp[1], C.blue, { width: 3 });
+      seg(svg, Fp[0], Fp[1], D[0], D[1], C.amber, { width: 4 });
+      dot(svg, E[0], E[1]);
+      dot(svg, Fp[0], Fp[1]);
+      lab(svg, E[0] + 12, E[1] - 4, "E");
+      lab(svg, Fp[0] - 20, Fp[1] - 6, "F");
+      put(D, [bx, by], `${BD} cm`, C.green, 16, -12, "start");
+      put([bx, by], Fp, `${R} cm`, C.blue, 16, 6, "start");
+      put(D, Fp, `${BD - R} cm`, C.amber, -12, 16, "end");
+      put(A, E, `${BD - R} cm`, C.amber, 18, 10, "start");
+      put(E, Cpt, `${2 * R} cm`, C.blue, 22, -4, "start");
     }
 
     dot(svg, bx, by);
@@ -819,6 +888,15 @@ function twoSmallCircles(root, card) {
     } else if (step === 3) {
       out.set(`\\text{AC} = ${BD} + R = ${BD + R}\\text{ cm},\\qquad R = ${AC} - ${BD} = ${AC - BD}\\text{ cm}`, true,
         `AC \u7531 AB \u52A0 BC \u63A5\u6210\uFF1A${BD} + R = ${AC}\uFF0C\u6240\u4EE5 R = ${AC - BD} cm\uFF0C\u76F4\u5F91 = ${2 * (AC - BD)} cm\u3002\u73FE\u5728\u6ED1\u687F\u7684 R = ${R} cm\uFF0CAC = ${BD + R} cm\u3002`, { yes: "R = 15" });
+    } else if (step === 4) {
+      out.set(`\\text{AE} = r,\\quad \\text{EC} = 2R = ${2 * R}\\text{ cm},\\quad \\text{BF} = R = ${R}\\text{ cm},\\quad \\text{DF} = r`, true,
+        "\u5716\u4E0A\u7684\u56DB\u6BB5\uFF1AAE \u548C DF \u90FD\u662F\u5C0F\u5713\u534A\u5F91 r\uFF1BEC \u662F\u5927\u5713\u76F4\u5F91 2R\uFF0CBF \u662F\u5927\u5713\u534A\u5F91 R\u3002", { yes: "AE, DF = r" });
+    } else if (step === 5) {
+      out.set(`\\text{AE} = \\text{AC} - \\text{EC} = ${BD + R} - ${2 * R} = ${BD - R}\\text{ cm}`, true,
+        "\u65B9\u6CD5\u4E00\uFF1A\u6574\u689D AC \u6E1B\u53BB\u5927\u5713\u76F4\u5F91 EC\uFF0C\u5C31\u5269\u4E0B\u5C0F\u5713\u7684\u534A\u5F91 AE\u3002", { yes: "\u65B9\u6CD5\u4E00" });
+    } else if (step === 6) {
+      out.set(`\\text{DF} = \\text{BD} - \\text{BF} = ${BD} - ${R} = ${BD - R}\\text{ cm}`, true,
+        "\u65B9\u6CD5\u4E8C\uFF1A\u6574\u689D BD \u6E1B\u53BB\u5927\u5713\u534A\u5F91 BF\uFF0C\u5C31\u5269\u4E0B\u5C0F\u5713\u7684\u534A\u5F91 DF\u3002", { yes: "\u65B9\u6CD5\u4E8C" });
     } else {
       out.set(`r = ${BD} - R = ${BD - R}\\text{ cm},\\qquad r = ${BD} - ${AC - BD} = ${BD - (AC - BD)}\\text{ cm}`, true,
         `\u5C0F\u5713\u534A\u5F91 r = BD - R = ${BD} - ${AC - BD} = ${BD - (AC - BD)} cm\u3002\u73FE\u5728\u6ED1\u687F\u7684 R = ${R} cm\uFF0Cr = ${BD - R} cm\uFF0CAC = ${BD + R} cm\uFF1B\u62C9\u56DE R = 15\uFF0CAC \u5C31\u662F\u984C\u76EE\u7684 39 cm\u3002`, { yes: "\u7B54\u6848" });
@@ -868,11 +946,15 @@ function rectRoundCircle(root, card) {
       seg(svg, Tt[0], Tt[1] - 10, P[0], P[1] - 10, C.amber, { dash: "6 4", width: 2 });
       S("path", { d: `M${Tt[0]},${Tt[1] - 16} L${Tt[0]},${Tt[1] + 6}`, stroke: C.amber, "stroke-width": 1.6 }, svg);
       S("path", { d: `M${P[0]},${P[1] - 16} L${P[0]},${P[1] + 6}`, stroke: C.amber, "stroke-width": 1.6 }, svg);
-      lab(svg, (Tt[0] + P[0]) / 2 - 12, Tt[1] - 22, "r", C.amber);
+      T(svg, (Tt[0] + P[0]) / 2, Tt[1] - 22, `TP = ${fmt(r)} cm`,
+        { class: "g-lab", "font-size": 13, "font-weight": 700, fill: C.amber, "text-anchor": "middle",
+          stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
     }
     if (step >= 3) {
       seg(svg, ox + 12, P[1], ox + 12, Q[1], C.red, { dash: "6 4", width: 2 });
-      lab(svg, ox + 20, oy - 12, "2r", C.red);
+      T(svg, ox + 22, oy + 4, `PQ = 2r = ${fmt(2 * r)} cm`,
+        { class: "g-lab", "font-size": 13, "font-weight": 700, fill: C.red,
+          stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
     }
 
     dot(svg, ox, oy);
@@ -884,7 +966,9 @@ function rectRoundCircle(root, card) {
       lab(svg, Rp[0] - 8, Rp[1] + 20, "R", C.ink, "end");
     }
     if (step >= 4) {
-      lab(svg, 60, 350, `\u534A\u5F91 ${fmt(r)} cm\uFF0C\u9762\u7A4D ${fmt(r)} \u00D7 ${fmt(2 * r)} = ${fmt(2 * r * r)} cm\u00B2`, C.green);
+      T(svg, 60, 350, `\u9762\u7A4D = ${fmt(r)} \u00D7 ${fmt(2 * r)} = ${fmt(2 * r * r)} cm\u00B2`,
+        { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.green,
+          stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
     }
 
     if (step === 0) {
