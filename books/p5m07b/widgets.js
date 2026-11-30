@@ -257,7 +257,7 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
        * from O at every angle) and the four small circles sit at the square's corners and touch it.
        * It is NOT the square's circumcircle, so it does not pass through P; an earlier 64 pt came
        * from mistaking the square's sides for the circle. */
-      const RBIG = 46.0;
+      const RBIG = 64.0;
       const sc = 2.0 * (v / 3.2);                // canvas px per printed pt
       const R = v;                               // the big radius in cm (the slider)
       const ox = cx, oy = cy;
@@ -300,7 +300,7 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       cross(M[0], M[1], 4 * sc);
       labD(svg, M[0] + 7, M[1] + 22, "M");
       out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm},\\qquad \\text{PR} = 2 \\times ${f(R)} = ${f(2 * R)}\\text{ cm}`, true,
-        `P 和 M 都在大圓周上，所以 PO 和 OM 都是大圓的半徑：OM 是 ${f(R)} cm，PO 也是 ${f(R)} cm。PR 穿過圓心 O，是直徑 = ${f(2 * R)} cm。印刷圖只是示意：圖中四個小圓畫在大圓外面、M 畫在大圓下方，PO 與 OM 的相等以題目給的數值為準。`,
+        `P 和 M 都在大圓周上，所以 PO 和 OM 都是大圓的半徑：OM 是 ${f(R)} cm，PO 也是 ${f(R)} cm。PR 穿過圓心 O，是直徑 = ${f(2 * R)} cm。`,
         { yes: "PO, PR" });
     } else {
       /* q28 - traced element by element from pages/p08.jpg (3.0003 px/pt; page px below).
