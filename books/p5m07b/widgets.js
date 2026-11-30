@@ -341,10 +341,13 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       segD(svg, PX(Tx), PY(Ty), PX(Ux), PY(Uy), C.ink, 1.6);        // T - V - U, one line
       const S1 = [-half / 2, -half / 2], X1 = [half / 2, half / 2];
       const rr = half / 2;
-      const Y1 = [X1[0] - rr * 0.866, X1[1] + rr * 0.5], W1 = [X1[0] + rr * 0.866, X1[1] - rr * 0.5];
+      const Y1 = [X1[0] - rr * 0.5, X1[1] + rr * 0.866], W1 = [X1[0] + rr * 0.5, X1[1] - rr * 0.866];
       S("circle", { cx: PX(S1[0]), cy: PY(S1[1]), r: rr * SC, fill: "none", stroke: C.ink, "stroke-width": 1.3 }, svg);
       S("circle", { cx: PX(X1[0]), cy: PY(X1[1]), r: rr * SC, fill: "none", stroke: C.ink, "stroke-width": 1.3 }, svg);
-      /* the page draws no line between Y and W; only the two points are marked */
+      /* the page joins S to V and X to Y and X to W (the radii in part (a)); Y-W itself is not drawn */
+      segD(svg, PX(S1[0]), PY(S1[1]), PX(0), PY(0), C.ink, 1.6);
+      segD(svg, PX(X1[0]), PY(X1[1]), PX(Y1[0]), PY(Y1[1]), C.ink, 1.6);
+      segD(svg, PX(X1[0]), PY(X1[1]), PX(W1[0]), PY(W1[1]), C.ink, 1.6);
       for (const [p1, nm, dx, dy] of [[S1, "S", -13, -9], [X1, "X", 8, 13], [Y1, "Y", 10, 11], [W1, "W", 11, -3],
         [[0, 0], "V", 9, 13], [[Tx, Ty], "T", -12, 3], [[Ux, Uy], "U", 10, -5]]) {
         dotD(svg, PX(p1[0]), PY(p1[1]));
