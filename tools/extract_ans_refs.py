@@ -43,7 +43,10 @@ def main():
             if not is_red(dr.get("color")):
                 continue
             rect = fitz.Rect(dr["rect"])
-            if rect.width < 40 or rect.height < 30:
+            # 20 pt, not 30: the single-line answer boxes in the P5 maths papers are
+            # exactly 25.5 pt tall, so a 30 pt floor drops every one of them (p5m07b:
+            # 44 red boxes, only 7 passed before this change).
+            if rect.width < 30 or rect.height < 20:
                 continue
             clip = rect + (-2, -2, 2, 2)
             clip = clip & page.rect

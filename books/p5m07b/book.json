@@ -1,0 +1,342 @@
+{
+  "id": "p5m07b",
+  "form": "P5",
+  "code": "P508",
+  "title": "Circles (B)",
+  "topic": "Circles",
+  "year": 2026,
+  "status": "draft",
+  "storage": "p5m07b",
+  "source": {
+    "que": "source/P5 Maths L07 Circles (B)[QUE].pdf",
+    "ans": "source/P5 Maths L07 Circles (B)[ANS].pdf",
+    "ansPageOffset": 0
+  },
+  "sections": [
+    {
+      "id": "mc",
+      "label": "Multiple choice questions"
+    },
+    {
+      "id": "fill",
+      "label": "Fill in the blanks"
+    },
+    {
+      "id": "long",
+      "label": "Long Questions"
+    },
+    {
+      "id": "challenge",
+      "label": "Challenging Questions"
+    }
+  ],
+  "continuation": {
+    "top": 96,
+    "x": 48,
+    "width": 499,
+    "bottom": 812
+  },
+  "extract": {
+    "zoom": 3,
+    "regionX": [
+      66,
+      546
+    ],
+    "footer": 822,
+    "questions": [
+      {
+        "id": "q1",
+        "page": 2,
+        "label": "1",
+        "section": "mc"
+      },
+      {
+        "id": "q2",
+        "page": 2,
+        "label": "2",
+        "section": "mc"
+      },
+      {
+        "id": "q3",
+        "page": 2,
+        "label": "3",
+        "section": "mc"
+      },
+      {
+        "id": "q4",
+        "page": 2,
+        "label": "4",
+        "section": "mc"
+      },
+      {
+        "id": "q5",
+        "page": 3,
+        "label": "5",
+        "section": "fill"
+      },
+      {
+        "id": "q6",
+        "page": 3,
+        "label": "6",
+        "section": "fill"
+      },
+      {
+        "id": "q7",
+        "page": 3,
+        "label": "7",
+        "section": "fill"
+      },
+      {
+        "id": "q8",
+        "page": 3,
+        "label": "8",
+        "section": "fill"
+      },
+      {
+        "id": "q9",
+        "page": 3,
+        "label": "9",
+        "section": "fill"
+      },
+      {
+        "id": "q10",
+        "page": 3,
+        "label": "10",
+        "section": "fill"
+      },
+      {
+        "id": "q11",
+        "page": 3,
+        "label": "11",
+        "section": "fill"
+      },
+      {
+        "id": "q12",
+        "page": 3,
+        "label": "12",
+        "section": "fill"
+      },
+      {
+        "id": "q13",
+        "page": 4,
+        "label": "13",
+        "section": "fill"
+      },
+      {
+        "id": "q14",
+        "page": 4,
+        "label": "14",
+        "section": "fill"
+      },
+      {
+        "id": "q15",
+        "page": 4,
+        "label": "15",
+        "section": "fill"
+      },
+      {
+        "id": "q16",
+        "page": 4,
+        "label": "16",
+        "section": "fill"
+      },
+      {
+        "id": "q17",
+        "page": 4,
+        "label": "17",
+        "section": "fill"
+      },
+      {
+        "id": "q18",
+        "page": 5,
+        "label": "18",
+        "section": "long"
+      },
+      {
+        "id": "q19",
+        "page": 5,
+        "label": "19",
+        "section": "long"
+      },
+      {
+        "id": "q20",
+        "page": 5,
+        "label": "20",
+        "section": "long"
+      },
+      {
+        "id": "q21",
+        "page": 5,
+        "label": "21",
+        "section": "long"
+      },
+      {
+        "id": "q22",
+        "page": 6,
+        "label": "22",
+        "section": "long"
+      },
+      {
+        "id": "q23",
+        "page": 6,
+        "label": "23",
+        "section": "long"
+      },
+      {
+        "id": "q24",
+        "page": 6,
+        "label": "24",
+        "section": "long"
+      },
+      {
+        "id": "q25",
+        "page": 7,
+        "label": "25",
+        "section": "challenge"
+      },
+      {
+        "id": "q26",
+        "page": 7,
+        "label": "26",
+        "section": "challenge"
+      },
+      {
+        "id": "q27",
+        "page": 7,
+        "label": "27",
+        "section": "challenge"
+      },
+      {
+        "id": "q28",
+        "page": 8,
+        "label": "28",
+        "section": "challenge"
+      },
+      {
+        "id": "q29",
+        "page": 8,
+        "label": "29",
+        "section": "challenge"
+      }
+    ],
+    "anchors": {
+      "q3": "^3\\."
+    },
+    "fixedAnchors": {},
+    "overrides": {
+      "q1": {
+        "space": 96
+      },
+      "q2": {
+        "space": 80
+      },
+      "q3": {
+        "region": [
+          66,
+          559.6,
+          356,
+          561.6
+        ]
+      },
+      "q4": {
+        "region": [
+          66,
+          672.6,
+          534,
+          816.6
+        ]
+      },
+      "q5": {
+        "region": [
+          66,
+          210.1,
+          366,
+          212.1
+        ]
+      },
+      "q6": {
+        "region": [
+          66,
+          291.1,
+          377,
+          293.1
+        ]
+      },
+      "q7": {
+        "region": [
+          66,
+          318.1,
+          470,
+          328.5
+        ],
+        "space": 88
+      },
+      "q10": {
+        "space": 96
+      },
+      "q12": {
+        "region": [
+          66,
+          765.9,
+          534,
+          817.9
+        ]
+      },
+      "q18": {
+        "space": 20
+      },
+      "q19": {
+        "space": 116
+      },
+      "q22": {
+        "region": [
+          66,
+          149.6,
+          408,
+          287.6
+        ]
+      },
+      "q24": {
+        "space": 96
+      },
+      "q25": {
+        "space": 124
+      },
+      "q26": {
+        "space": 96
+      },
+      "q27": {
+        "region": [
+          66,
+          718.7,
+          534,
+          816.7
+        ],
+        "space": 128
+      },
+      "q29": {
+        "region": [
+          66,
+          722.3,
+          534,
+          816.3
+        ]
+      }
+    }
+  },
+  "answerCards": [
+    "q3",
+    "q5",
+    "q6",
+    "q8",
+    "q9",
+    "q11",
+    "q12",
+    "q13",
+    "q14",
+    "q15",
+    "q16",
+    "q17",
+    "q29"
+  ]
+}

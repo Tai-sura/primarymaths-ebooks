@@ -39,6 +39,7 @@ and nothing maths is authored there.
 | code | title | form |
 |---|---|---|
 | p5m07a | Circles (A) | P5 |
+| p5m07b | Circles (B) | P5 |
 
 Physics codes (`phy*`, `spem*`, `jpfm*`, `jpwm*`) must **never** appear here.
 **`node tools/qa/check_subject.mjs` fails on them.**
