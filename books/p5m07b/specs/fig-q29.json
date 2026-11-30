@@ -1,0 +1,68 @@
+{
+  "book": "p5m07b",
+  "qid": "q29",
+  "page": "p08.jpg",
+  "page_px_per_pt": 3.0001,
+  "measured_by": "maths-lead W133, 2026-11-30",
+  "methods": {
+    "lines": "row/column ink-run centres, then sub-pixel perpendicular profile fit",
+    "circles": "720-ray sub-pixel fit + algebraic refit",
+    "diagonals": "RANSAC (0.45 pt inliers) + SVD refine",
+    "forbidden": ["colour-mask extremes", "erosion extremes", "screenshot scaling"]
+  },
+  "squares": {
+    "side": 72.00,
+    "note": "two equal squares sharing corner V; upper square up-right, lower square down-left",
+    "upper": [[483.17, 440.50], [555.00, 440.50], [555.00, 512.50], [483.17, 512.50]],
+    "lower": [[411.33, 512.50], [483.17, 512.50], [483.17, 584.66], [411.33, 584.66]],
+    "V": [483.17, 512.50],
+    "T": [411.33, 584.66],
+    "U": [555.00, 440.50],
+    "equal_within": 0.34
+  },
+  "diagonal": {
+    "path": "T -> V -> U",
+    "straight": true,
+    "angle_deg": -45.08,
+    "offsets": {"T": 0.112, "V": 0.136, "U": 0.159},
+    "length_TU": 203.65,
+    "residual": {"mean": 0.093, "max": 0.259}
+  },
+  "circles": {
+    "S": {"c": [446.65, 476.13], "r": 35.93, "cell_centre": [447.25, 476.50], "note": "incircle of the upper-left cell"},
+    "X": {"c": [519.84, 548.98], "r": 35.95, "cell_centre": [519.08, 548.58], "note": "incircle of the lower-right cell"},
+    "equal_within": 0.02,
+    "r_equals_side_half": true
+  },
+  "points": {
+    "Y": [501.52, 579.91],
+    "W": [537.48, 517.65],
+    "YW_is_diameter": true,
+    "X_on_YW_offset": 0.393,
+    "YW_length": 71.90,
+    "YW_angle_deg": 60.0,
+    "SV_length": 51.5,
+    "SV_over_r": 1.43
+  },
+  "strokes": {"square": 1.6, "diagonal": 1.6, "circle": 1.3, "note": "shared vertical edge reads 2.96 (two edges on top of each other)"},
+  "letter_ink": {
+    "S": {"c": [438.10, 468.72], "h": 12.3},
+    "V": {"c": [490.27, 493.17], "h": 12.0},
+    "X": {"c": [511.49, 539.68], "h": 12.0},
+    "T": {"c": [400.68, 584.21], "h": 12.0},
+    "Y": {"c": [497.49, 588.79], "h": 12.0},
+    "U": {"c": [560.45, 431.85], "h": 12.0},
+    "W": {"c": [537.87, 530.78], "h": 12.0, "tolerance_pt": 0.8, "note": "W touches the arc; centre only good to +-0.8 pt"}
+  },
+  "checks": {
+    "circumference_vs_perimeter": "pi*d = 225.8 < 4s = 287.3 (ratio pi/4)",
+    "svg_triangle": "SV = r*sqrt(2) = 1.41r (measured 1.43r because the circle centre sits 0.7 pt off the cell centre)",
+    "tolerance_pt": 0.3
+  },
+  "clean_alternative": {
+    "note": "use only if the user prefers round numbers; differs from the print by <=0.9 pt",
+    "side": 72.00, "r": 36.00,
+    "S": [447.25, 476.50], "X": [519.08, 548.58]
+  },
+  "user_rule": "the widget figure must match the printed figure exactly, so use the measured values above, not the clean alternative"
+}
