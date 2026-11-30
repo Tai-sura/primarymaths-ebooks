@@ -61,7 +61,7 @@ function triangleCentres(ra, rb, rc) {
   return [[0, 0], [ab, 0], [x, y]];
 }
 
-const PRESETS = ["q18", "q19", "q23", "q24", "q25", "q28"];
+const PRESETS = ["q18", "q19", "q23", "q24", "q25", "q28", "q29"];
 
 function tangentModel(root, start) {
   /* Each question is its own widget, so each gets its own sentence: there is no preset bar and,
@@ -74,6 +74,7 @@ function tangentModel(root, start) {
       + "題目給的 XY = 20 cm 和周界 60 cm 只定出中圓半徑 = 10 cm；這幅圖的形狀固定，冇嘢可以拉，所以不設滑桿。",
     q25: "P、M 都在大圓周上，所以 PO = OM = 大圓半徑；PR = 2 × OM（用滑桿改大圓半徑）。",
     q28: "三個大圓半徑都是 7 cm，相鄰兩圓重疊 = v（用滑桿改），所以圓心距 BC = 14 − v；AC = 2 × BC；小圓直徑 = BC。",
+    q29: "兩個正方形一樣大，邊長 = s（用滑桿改）；兩圓各自內切於左上格與右下格，半徑 = s ÷ 2；Y、W 在圓 X 上，YW 是直徑。",
   };
   root.append(question(BLURB[start] || BLURB.q18));
   const svg = scene(B7W, B7H);
@@ -89,6 +90,7 @@ function tangentModel(root, start) {
     q24: { label: "中圓半徑（cm）", min: 5, max: 15, step: 1, value: 10 },
     q25: { label: "大圓半徑 OM（cm）", min: 2, max: 5.5, step: 0.1, value: 3.2 },
     q28: { label: "兩圓重疊（cm）", min: 2, max: 6, step: 0.5, value: 4 },
+    q29: { label: "正方形邊長 s（cm）", min: 2, max: 10, step: 0.5, value: 7 },
   };
 
   /* One slider per preset - min, max, step and label are fixed when a slider is built, so a
@@ -314,6 +316,43 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm},\\qquad \\text{PR} = 2 \\times ${f(R)} = ${f(2 * R)}\\text{ cm}`, true,
 `O 是正方形 PQRS 的中心，P、Q、R、S 到 O 的距離都是對角線的一半，所以 OP = OR。M 到 O 的距離與 P 到 O 的距離相同，所以 PO = OM = ${f(R)} cm。PR 穿過 O，是正方形的一條對角線 = ${f(R)} × 2 = ${f(2 * R)} cm。`,
         { yes: "PO, PR" });
+    } else if (id === "q29") {
+      /* From books/p5m07b/specs/fig-q29.json (maths-lead W133). Printed: two equal squares
+       * s = 72 pt sharing V, T-V-U one straight -45.08 deg line, and the two circles are the
+       * incircles of the upper-left and lower-right cells (r = s/2). Y, W lie on circle X and
+       * YW is a diameter at 60 deg; SV = r*sqrt(2), not a radius. The printed 72 pt square is
+       * 21.18 cm at this page's 3.40 pt/cm, so the slider's s cm maps to s*3.40 pt. */
+      const sPt = v * 3.40;                       // the square's side in printed pt
+      const SC = 320 / (1.4142 * sPt);            // px per printed pt: T-U (diagonal) = 320 px
+      const Vx = 0, Vy = 0;                       // work relative to V, drawn at the canvas centre
+      const half = sPt / 2;
+      const PX = (p1) => 280 + p1 * SC;
+      const PY = (p1) => 175 + p1 * SC;
+      const Ux = half, Uy = -half, Tx = -half, Ty = half;
+      /* upper square: V, (0,-half), U, (half,0) / lower square: V, (-half,0), T, (0,half) */
+      const QU = [[0, 0], [0, -half], [Ux, Uy], [half, 0]];
+      const QL = [[0, 0], [-half, 0], [Tx, Ty], [0, half]];
+      for (const q of [QU, QL]) {
+        for (let i = 0; i < 4; i++) {
+          const a = q[i], b1 = q[(i + 1) % 4];
+          segD(svg, PX(a[0]), PY(a[1]), PX(b1[0]), PY(b1[1]), C.ink, 1.6);
+        }
+      }
+      segD(svg, PX(Tx), PY(Ty), PX(Ux), PY(Uy), C.ink, 1.6);        // T - V - U, one line
+      const S1 = [-half / 2, -half / 2], X1 = [half / 2, half / 2];
+      const rr = half / 2;
+      const Y1 = [X1[0] - rr * 0.866, X1[1] + rr * 0.5], W1 = [X1[0] + rr * 0.866, X1[1] - rr * 0.5];
+      S("circle", { cx: PX(S1[0]), cy: PY(S1[1]), r: rr * SC, fill: "none", stroke: C.ink, "stroke-width": 1.3 }, svg);
+      S("circle", { cx: PX(X1[0]), cy: PY(X1[1]), r: rr * SC, fill: "none", stroke: C.ink, "stroke-width": 1.3 }, svg);
+      /* the page draws no line between Y and W; only the two points are marked */
+      for (const [p1, nm, dx, dy] of [[S1, "S", -13, -9], [X1, "X", 8, 13], [Y1, "Y", 10, 11], [W1, "W", 11, -3],
+        [[0, 0], "V", 9, 13], [[Tx, Ty], "T", -12, 3], [[Ux, Uy], "U", 10, -5]]) {
+        dotD(svg, PX(p1[0]), PY(p1[1]));
+        labD(svg, PX(p1[0]) + dx, PY(p1[1]) + dy, nm);
+      }
+      out.set(`r = ${f(v)} \\div 2 = ${f(v / 2)},\\quad SV = 1.41 r = ${f(1.4142 * v / 2)}`, true,
+        `兩個正方形一樣大（邊長 ${f(v)} cm），兩個圓各自內切於左上格與右下格，所以半徑 = 邊長的一半 = ${f(v / 2)} cm。Y、W 在圓 X 上，YW 是直徑；SV 是 1.41 個半徑 = ${f(1.4142 * v / 2)} cm，不是半徑。圓周 ≈ 3.14 × ${f(v)} = ${f(3.1416 * v)} cm，正方形周界 = 4 × ${f(v)} = ${f(4 * v)} cm，所以圓周比較短。`,
+        { yes: "半徑" });
     } else {
       /* q28 - traced element by element from pages/p08.jpg (3.0003 px/pt; page px below).
        * Radial stroke fits (48 rays, outlier-rejected, rms 0.6-0.8 px): A (619.93, 610.91)
@@ -414,6 +453,7 @@ const REGISTRY = {
   q24: (root) => tangentModel(root, "q24"),
   q25: (root) => tangentModel(root, "q25"),
   q28: (root) => tangentModel(root, "q28"),
+  q29: (root) => tangentModel(root, "q29"),
 };
 
 export function hasGraphic(id) {
