@@ -241,13 +241,15 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       for (const [px1, py1, pr] of CIRCLES) {
         S("circle", { cx: X(px1), cy: Y(py1), r: pr * sc, fill: "none", stroke: C.ink, "stroke-width": 1.8 }, svg);
       }
-      S("polygon", { points: sqPts, fill: "none", stroke: C.ink, "stroke-width": 1.6 }, svg);
       /* Every other line on the print: triangle XYZ, the two short legs from the square's top and
        * bottom corners, and X to W. Measured on the page by ink coverage along each candidate
        * segment (a line is printed only where the ink fraction is 1.00). */
       const seg = (a, b) => segD(svg, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), C.ink, 1.6);
       seg(Zp, Xp); seg(Zp, Yp); seg(Yp, Xp);
-      seg(sq[1], Yp); seg(sq[3], Wp); seg(Xp, Wp);
+      /* ZY and ZW are single straight lines in the page: the square's left corner lies on ZY and
+       * its bottom corner on ZW, so only the two far edges of the square are drawn on their own. */
+      seg(sq[1], sq[2]); seg(sq[2], sq[3]);
+      seg(Zp, Wp); seg(Xp, Wp);
       const mark = (corner, a1, b1, size = 9) => {
         const u = [a1[0] - corner[0], a1[1] - corner[1]], w = [b1[0] - corner[0], b1[1] - corner[1]];
         const lu = Math.hypot(...u) || 1, lw = Math.hypot(...w) || 1;
