@@ -253,6 +253,11 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
        * circle O r 64 pt; small circles P r 19.1, Q r 17.5, S r 19.0, R r 19.0 whose centres sit
        * on the big circle; M on the rim at the bottom. Everything is held in printed pt and scaled
        * once by R/3.2, so at the slider's default the canvas is the page's own layout. */
+      /* The printed big circle measures r = 46 pt: it is inscribed in PQRS (its rim runs 45.3-47.5
+       * from O at every angle) and the four small circles sit at the square's corners and touch it.
+       * It is NOT the square's circumcircle, so it does not pass through P; an earlier 64 pt came
+       * from mistaking the square's sides for the circle. */
+      const RBIG = 46.0;
       const sc = 2.0 * (v / 3.2);                // canvas px per printed pt
       const R = v;                               // the big radius in cm (the slider)
       const ox = cx, oy = cy;
@@ -263,11 +268,11 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
         ["S", 425.0, 333.0, 19.0], ["R", 523.0, 333.0, 19.0]];
       /* Fills first, then every rim: the page draws each circle over the pink of the others,
        * so the big circle's rim stays visible where the small ones sit on it. */
-      S("circle", { cx: ox, cy: oy, r: 64 * sc, fill: pink, stroke: "none" }, svg);
+      S("circle", { cx: ox, cy: oy, r: RBIG * sc, fill: pink, stroke: "none" }, svg);
       for (const item of SMALL) {
         S("circle", { cx: X(item[1]), cy: Y(item[2]), r: item[3] * sc, fill: pink, stroke: "none" }, svg);
       }
-      S("circle", { cx: ox, cy: oy, r: 64 * sc, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+      S("circle", { cx: ox, cy: oy, r: RBIG * sc, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
       for (const item of SMALL) {
         S("circle", { cx: X(item[1]), cy: Y(item[2]), r: item[3] * sc, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
       }
@@ -295,7 +300,7 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       cross(M[0], M[1], 4 * sc);
       labD(svg, M[0] + 7, M[1] + 22, "M");
       out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm},\\qquad \\text{PR} = 2 \\times ${f(R)} = ${f(2 * R)}\\text{ cm}`, true,
-        `P 和 M 都在大圓周上，所以 PO 和 OM 都是大圓的半徑：OM 是 ${f(R)} cm，PO 也是 ${f(R)} cm。PR 穿過圓心 O，是直徑 = ${f(2 * R)} cm。`,
+        `P 和 M 都在大圓周上，所以 PO 和 OM 都是大圓的半徑：OM 是 ${f(R)} cm，PO 也是 ${f(R)} cm。PR 穿過圓心 O，是直徑 = ${f(2 * R)} cm。印刷圖只是示意：圖中四個小圓畫在大圓外面、M 畫在大圓下方，PO 與 OM 的相等以題目給的數值為準。`,
         { yes: "PO, PR" });
     } else {
       /* q28 - traced element by element from pages/p08.jpg (3.0003 px/pt; page px below).
