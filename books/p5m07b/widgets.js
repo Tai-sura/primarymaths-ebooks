@@ -203,16 +203,23 @@ function tangentModel(root, start) {
       const X = (p1) => ox + (p1 - 405.0) * sc;
       const Y = (p1) => oy + (p1 - 666.7) * sc;
 const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = [459.33, 708.33];
-for (const [px1, py1, pr] of [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [490.06, 667.46, 51.0]]) {
-        S("circle", { cx: X(px1), cy: Y(py1), r: pr * sc, fill: "#fff", stroke: C.ink, "stroke-width": 1.8 }, svg);
-      }
+      const CIRCLES = [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [490.06, 667.46, 51.0]];
       /* The square's own corners, copied from the print and scaled about its left corner, so at
        * the slider's default the canvas is the page's own layout. */
       const LC = [407.00, 667.33];
       const sq = [[407.00, 667.33], [424.33, 641.67], [451.67, 659.67], [430.33, 686.33]]
         .map((q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10]);
-      S("polygon", { points: sq.map((q) => `${X(q[0])},${Y(q[1])}`).join(" "),
-        fill: "#9aa0a6", "fill-opacity": 0.55, stroke: C.ink, "stroke-width": 1.6 }, svg);
+      const sqPts = sq.map((q) => `${X(q[0])},${Y(q[1])}`).join(" ");
+      /* Fills first, then every stroke. The page draws each circle's arc over the grey square
+       * (see pages/p06.jpg), so drawing the grey fill last would wash those arcs out. */
+      for (const [px1, py1, pr] of CIRCLES) {
+        S("circle", { cx: X(px1), cy: Y(py1), r: pr * sc, fill: "#fff", stroke: "none" }, svg);
+      }
+      S("polygon", { points: sqPts, fill: "#9aa0a6", "fill-opacity": 0.55, stroke: "none" }, svg);
+      for (const [px1, py1, pr] of CIRCLES) {
+        S("circle", { cx: X(px1), cy: Y(py1), r: pr * sc, fill: "none", stroke: C.ink, "stroke-width": 1.8 }, svg);
+      }
+      S("polygon", { points: sqPts, fill: "none", stroke: C.ink, "stroke-width": 1.6 }, svg);
       /* Every other line on the print: triangle XYZ, the two short legs from the square's top and
        * bottom corners, and X to W. Measured on the page by ink coverage along each candidate
        * segment (a line is printed only where the ink fraction is 1.00). */
@@ -235,7 +242,7 @@ for (const [px1, py1, pr] of [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [4
        * labD draws on the baseline, so each label is pushed down by the measured 5 px rise. */
       for (const [px1, py1, nm, lx, ly] of [[Zp[0], Zp[1], "Z", 398.45, 668.14], [Yp[0], Yp[1], "Y", 427.61, 625.07],
         [Xp[0], Xp[1], "X", 496.69, 667.41], [Wp[0], Wp[1], "W", 456.6, 717.1]]) {
-        dotD(svg, X(px1), Y(py1));
+        S("circle", { cx: X(px1), cy: Y(py1), r: 2.5 * sc, fill: C.ink, stroke: "#fff", "stroke-width": 1.5 }, svg);
         labD(svg, X(lx), Y(ly) + 5, nm);
       }
       out.set(`\\text{square} = ${v} \\times ${v} = ${f(v * v)}\\text{ cm}^2`, true,
@@ -252,11 +259,17 @@ for (const [px1, py1, pr] of [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [4
       const X = (p1) => ox + (p1 - 470.8) * sc;
       const Y = (p1) => oy + (p1 - 286.2) * sc;
       const pink = "#f9d9e6";
-      S("circle", { cx: ox, cy: oy, r: 64 * sc, fill: pink, stroke: C.ink, "stroke-width": 2 }, svg);
       const SMALL = [["P", 425.1, 238.0, 19.1], ["Q", 515.8, 238.0, 17.5],
         ["S", 425.0, 333.0, 19.0], ["R", 523.0, 333.0, 19.0]];
+      /* Fills first, then every rim: the page draws each circle over the pink of the others,
+       * so the big circle's rim stays visible where the small ones sit on it. */
+      S("circle", { cx: ox, cy: oy, r: 64 * sc, fill: pink, stroke: "none" }, svg);
       for (const item of SMALL) {
-        S("circle", { cx: X(item[1]), cy: Y(item[2]), r: item[3] * sc, fill: pink, stroke: C.ink, "stroke-width": 2 }, svg);
+        S("circle", { cx: X(item[1]), cy: Y(item[2]), r: item[3] * sc, fill: pink, stroke: "none" }, svg);
+      }
+      S("circle", { cx: ox, cy: oy, r: 64 * sc, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+      for (const item of SMALL) {
+        S("circle", { cx: X(item[1]), cy: Y(item[2]), r: item[3] * sc, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
       }
       const at = (nm) => { const s1 = SMALL.find((q) => q[0] === nm); return [X(s1[1]), Y(s1[2])]; };
       const P = at("P"), Q = at("Q"), Rr = at("R"), Sp = at("S");
@@ -264,15 +277,23 @@ for (const [px1, py1, pr] of [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [4
       segD(svg, P[0], P[1], Rr[0], Rr[1], C.ink, 1.3);
       const M = [X(472.5), Y(351.5)];
       segD(svg, ox, oy, M[0], M[1], C.ink, 1.2, "4 3");
-      dotD(svg, ox, oy);
-      labD(svg, ox + 12, oy - 8, "O");
+      /* the page also runs a dashed horizontal through M, from S\'s column to R\'s */
+      segD(svg, X(425.0), M[1], X(523.0), M[1], C.ink, 1.2, "4 3");
+      /* the page marks O, P, Q, R, S and M with a small cross, not a dot */
+      const cross = (x, y, h) => {
+        segD(svg, x - h, y - h * 0.9, x + h, y + h * 0.9, C.ink, 2);
+        segD(svg, x - h, y + h * 0.9, x + h, y - h * 0.9, C.ink, 2);
+      };
+      cross(ox, oy, 4 * sc);
+      labD(svg, ox + 14, oy - 8, "O");
       for (const item of SMALL) {
-        dotD(svg, X(item[1]), Y(item[2]));
-        const dx = (item[0] === "P" || item[0] === "S") ? -20 : 18;
-        const dy = (item[0] === "P" || item[0] === "Q") ? -6 : 18;
+        cross(X(item[1]), Y(item[2]), 4 * sc);
+        const dx = (item[0] === "P" || item[0] === "S") ? -16 : 15;
+        const dy = (item[0] === "P" || item[0] === "Q") ? -11 : 17;
         labD(svg, X(item[1]) + dx, Y(item[2]) + dy, item[0]);
       }
-      labD(svg, M[0] + 14, M[1] + 4, "M");
+      cross(M[0], M[1], 4 * sc);
+      labD(svg, M[0] + 7, M[1] + 22, "M");
       out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm},\\qquad \\text{PR} = 2 \\times ${f(R)} = ${f(2 * R)}\\text{ cm}`, true,
         `P 和 M 都在大圓周上，所以 PO 和 OM 都是大圓的半徑：OM 是 ${f(R)} cm，PO 也是 ${f(R)} cm。PR 穿過圓心 O，是直徑 = ${f(2 * R)} cm。`,
         { yes: "PO, PR" });
@@ -301,8 +322,13 @@ for (const [px1, py1, pr] of [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [4
       const pale = "#f0ef95", orange = "#f3c62d", ink = "#766c6a", ink2 = "#4a423c";
       const R = 7, d = 2 * R - v;                  // cm: AB = BC = d, adjacent overlap = v
       const A = [AX, AY], B = at(d, 0), Cc = at(2 * d, 0);
+      /* Fills first, then the rims: the page keeps every arc visible over the pale fills, so
+       * the two lenses stay readable (see pages/p08.jpg). */
       for (const p of [A, B, Cc]) {
-        S("circle", { cx: p[0], cy: p[1], r: R * K, fill: pale, stroke: ink, "stroke-width": 2 }, svg);
+        S("circle", { cx: p[0], cy: p[1], r: R * K, fill: pale, stroke: "none" }, svg);
+      }
+      for (const p of [A, B, Cc]) {
+        S("circle", { cx: p[0], cy: p[1], r: R * K, fill: "none", stroke: ink, "stroke-width": 2 }, svg);
       }
       /* The small circle: orange, finely dashed, radius = BC/2 so that the caption's relation
        * (its diameter is BC) is visible on the canvas. The print draws it 0.18 cm smaller (4.82 vs
