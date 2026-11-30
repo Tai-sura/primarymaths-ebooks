@@ -82,13 +82,6 @@ function tangentModel(root, start) {
     q28: { label: "兩圓重疊（cm）", min: 2, max: 6, step: 0.5, value: 4 },
   };
 
-  const bar = H("div", { class: "g-btns" });
-  const buttons = {};
-  for (const p of PRESETS) {
-    const b = H("button", { type: "button", onclick: () => { id = p; sync(); again(); } }, [p.toUpperCase()]);
-    buttons[p] = b;
-    bar.append(b);
-  }
   /* One slider per preset - min, max, step and label are fixed when a slider is built, so a
    * single shared control would clamp q25's 3.2 to q18's minimum of 6 and keep q18's label. */
   const SLIDERS = {};
@@ -101,8 +94,6 @@ function tangentModel(root, start) {
   }
 
   function sync() {
-    buttons[id].classList.add("on");
-    for (const p of PRESETS) if (p !== id) buttons[p].classList.remove("on");
     v = SLIDE[id].value;
     for (const p of PRESETS) {
       const on = p === id;
@@ -228,7 +219,7 @@ function tangentModel(root, start) {
        * on its rim in a square, O at the centre, M at the bottom of the rim, so PO = OM = R and PR
        * is a diameter. Measured there: big circle r 45.3 pt and a small circle's centre 66.5 pt from
        * O - the print is NOT to scale, which is why this follows the tangency instead. */
-      const R = v, r = R / Math.SQRT2, k = 230 / (2 * R);
+      const R = v, r = 0.30 * R, k = 230 / (2 * R);   // maths-lead's measurement: small r = 0.30R
       S("circle", { cx, cy, r: R * k, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
       const pts = [];
       for (let i = 0; i < 4; i++) {
@@ -236,6 +227,7 @@ function tangentModel(root, start) {
         pts.push([cx + R * k * Math.cos(a), cy + R * k * Math.sin(a)]);
       }
       for (const p of pts) circleD(svg, p[0], p[1], r * k, "#f7dcea");
+      S("circle", { cx, cy, r: R * k, fill: "none", stroke: C.ink, "stroke-width": 2.6 }, svg);
       for (let i = 0; i < 4; i++) segD(svg, pts[i][0], pts[i][1], pts[(i + 1) % 4][0], pts[(i + 1) % 4][1], C.ink, 1.4);
       segD(svg, pts[0][0], pts[0][1], pts[2][0], pts[2][1], C.ink, 1.4);
       dotD(svg, cx, cy);
@@ -247,7 +239,7 @@ function tangentModel(root, start) {
       dotD(svg, M[0], M[1]);
       labD(svg, M[0], M[1] + 20, "M");
       out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm},\\qquad \\text{PR} = 2 \\times ${f(R)} = ${f(2 * R)}\\text{ cm}`, true,
-        `P 和 M 都在大圓周上，所以 PO 和 OM 都是大圓的半徑：OM 是 ${f(R)} cm，PO 也是 ${f(R)} cm。PR 穿過圓心 O，是直徑 = ${f(2 * R)} cm。（印刷圖把小圓畫得偏外；小圓的圓心其實在大圓周上）`,
+        `P 和 M 都在大圓周上，所以 PO 和 OM 都是大圓的半徑：OM 是 ${f(R)} cm，PO 也是 ${f(R)} cm。PR 穿過圓心 O，是直徑 = ${f(2 * R)} cm。`,
         { yes: "PO, PR" });
     } else {
       /* The page (p08) shows three equal circles in a row, overlapping 4 cm, centres A B C on one
@@ -271,13 +263,13 @@ function tangentModel(root, start) {
         labD(svg, (x1 + x2) / 2, yy + 26, `${f(ov)} cm`, C.ink);
       }
       out.set(`\\text{AC} = 2 \\times (14 - ${v}) = ${f(2 * AB)}\\text{ cm},\\quad \\text{small } d = ${f(2 * r)}\\text{ cm}`, true,
-        `大圓直徑 14 cm，兩個圓重疊 ${v} cm，所以圓心距 = 14 − ${v} = ${f(AB)} cm；AC = 2 × ${f(AB)} = ${f(2 * AB)} cm。小圓直徑等於 BC 的距離 = ${f(2 * r)} cm，半徑 = ${f(r)} cm。`,
+        `大圓直徑 14 cm，兩個圓重疊 ${v} cm，所以圓心距 = 14 − ${v} = ${f(AB)} cm；AC = 2 × ${f(AB)} = ${f(2 * AB)} cm。小圓直徑等於 BC 的距離 = ${f(2 * r)} cm（印刷圖畫得略細），半徑 = ${f(r)} cm。`,
         { yes: "AC" });
     }
   }
 
   sync();
-  root.append(svg, bar, ...PRESETS.map((p) => SLIDERS[p].el), out.el);
+  root.append(svg, SLIDERS[id].el, out.el);
   again();
 }
 
