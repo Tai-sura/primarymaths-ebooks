@@ -1,0 +1,176 @@
+{
+ "book": "p5m07b",
+ "qid": "q22",
+ "page": "p06.jpg",
+ "page_px_per_pt": 3.0003,
+ "measured_by": "visual W137, 2026-12-01",
+ "methods": {
+  "circle": "720-ray outermost-ink crossing (0.25 px step) + algebraic (Kasa) refit; residual mean 1.095 / max 11.625 pt",
+  "lines": "ink inliers within a moving band, SVD refit x3 (n=1050-1458 per line); residuals 0.16-0.27 pt mean, max 0.99 pt",
+  "points": "A/C = circle x AC line, B = circle x BO line, O = AC x BO",
+  "forbidden": [
+   "colour-mask extremes",
+   "erosion extremes",
+   "screenshot scaling"
+  ]
+ },
+ "transform": {
+  "origin_pt": [
+   478.45850693734445,
+   203.99675378793603
+  ],
+  "scale_px_per_pt": 2.2,
+  "canvas_offset": [
+   280,
+   175
+  ],
+  "note": "one similarity transform for every element; no trigonometry on measured points"
+ },
+ "circles": {
+  "main": {
+   "c": [
+    478.45850693734445,
+    203.99675378793603
+   ],
+   "r": 57.0,
+   "note": "ink band centre (12 angles, 56.1-57.8); the four segments still reach 57.88 (the printed strokes overshoot the ring)"
+  }
+ },
+ "points": {
+  "O": [
+   478.45850693734445,
+   203.99675378793603
+  ],
+  "A": [
+   478.48470076357484,
+   146.11421052001438
+  ],
+  "B": [
+   420.5762488566769,
+   203.8131761140514
+  ],
+  "C": [
+   478.43231311111407,
+   261.8792970558577
+  ]
+ },
+ "segments": [
+  {
+   "name": "AC",
+   "a": [
+    478.48470076357484,
+    146.11421052001438
+   ],
+   "b": [
+    478.43231311111407,
+    261.8792970558577
+   ],
+   "note": "the diameter"
+  },
+  {
+   "name": "BO",
+   "a": [
+    420.5762488566769,
+    203.8131761140514
+   ],
+   "b": [
+    478.45850693734445,
+    203.99675378793603
+   ],
+   "note": "the radius, perpendicular to AC"
+  },
+  {
+   "name": "AB",
+   "a": [
+    478.48470076357484,
+    146.11421052001438
+   ],
+   "b": [
+    420.5762488566769,
+    203.8131761140514
+   ]
+  },
+  {
+   "name": "BC",
+   "a": [
+    420.5762488566769,
+    203.8131761140514
+   ],
+   "b": [
+    478.43231311111407,
+    261.8792970558577
+   ]
+  }
+ ],
+ "arcs": [],
+ "right_angles": [
+  {
+   "vertex": [
+    478.46,
+    204.0
+   ],
+   "arms": [
+    "OA up",
+    "OB left"
+   ],
+   "arm_pt": 6.15,
+   "stroke_pt": 0.98,
+   "printed_bbox_pt": [
+    472.33,
+    197.67,
+    477.33,
+    203.0
+   ]
+  }
+ ],
+ "labels": {
+  "cap_height_pt": 9.6,
+  "A": {
+   "centre": [
+    479.18,
+    140.83
+   ]
+  },
+  "B": {
+   "centre": [
+    413.71,
+    205.41
+   ]
+  },
+  "O": {
+   "centre": [
+    486.86,
+    205.53
+   ]
+  },
+  "C": {
+   "centre": [
+    477.1,
+    268.28
+   ]
+  }
+ },
+ "strokes": {
+  "circle": 1.8,
+  "segments": 1.8,
+  "right_angle": 1.4
+ },
+ "checks": {
+  "radius_cm": 16,
+  "pt_per_cm": 3.6177,
+  "AC_cm": 32.0,
+  "BO_cm": 16,
+  "area_cm2": 256,
+  "area_formula": "AC x BO / 2 = 32 x 16 / 2 = 256",
+  "AC_vs_BO": "AC is the diameter (2r), BO is the radius (r)",
+  "printed_angles": {
+   "AC": 90.03,
+   "BO": 0.18,
+   "AB": 135.02,
+   "BC": 45.08
+  },
+  "print_vs_question": "no conflict: the page draws AC vertical, BO horizontal and perpendicular at O",
+  "circle_radius_pt": 57.0,
+  "segment_end_radius_pt": 57.88
+ }
+}

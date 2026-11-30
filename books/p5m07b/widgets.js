@@ -61,7 +61,7 @@ function triangleCentres(ra, rb, rc) {
   return [[0, 0], [ab, 0], [x, y]];
 }
 
-const PRESETS = ["q18", "q19", "q23", "q24", "q25", "q28", "q29"];
+const PRESETS = ["q18", "q19", "q22", "q23", "q24", "q25", "q28", "q29"];
 
 function tangentModel(root, start) {
   /* Each question is its own widget, so each gets its own sentence: there is no preset bar and,
@@ -69,6 +69,7 @@ function tangentModel(root, start) {
   const BLURB = {
     q18: "大圓半徑 30 cm，小圓直徑 = d（用滑桿改）；PQ、QR 都是半徑，所以 RS = 30 − d ÷ 2。",
     q19: "橙圓半徑 8、綠圓半徑 = r（用滑桿改）、藍圓直徑 48；三圓兩兩相切，所以 FG = r + 8、FH = r + 24、GH = 32。",
+    q22: "AC 是圓的直徑，BO 是半徑而且垂直 AC，所以三角形 ABC 的面積 = AC × BO ÷ 2 = 32 × 16 ÷ 2 = 256 cm²（用滑桿改半徑）。",
     q23: "菱形每邊 = R + 9，周界 84 → 邊 21 → R = 12（用滑桿改 R）。",
     q24: "這幅圖照印刷原圖畫：三個圓兩兩相切，依圖三個圓心相距 25、15、20 cm，所以三個半徑是 10、15、5 cm。"
       + "題目給的 XY = 20 cm 和周界 60 cm 只定出中圓半徑 = 10 cm；這幅圖的形狀固定，冇嘢可以拉，所以不設滑桿。",
@@ -86,6 +87,7 @@ function tangentModel(root, start) {
   const SLIDE = {
     q18: { label: "小圓直徑 d（cm）", min: 6, max: 56, step: 2, value: 36 },
     q19: { label: "綠圓半徑（cm）", min: 10, max: 24, step: 1, value: 16 },
+    q22: { label: "圓半徑（cm）", min: 8, max: 24, step: 1, value: 16 },
     q23: { label: "大圓半徑 R（cm）", min: 6, max: 20, step: 1, value: 12 },
     q24: { label: "中圓半徑（cm）", min: 5, max: 15, step: 1, value: 10 },
     q25: { label: "大圓半徑 OM（cm）", min: 2, max: 5.5, step: 0.1, value: 3.2 },
@@ -165,6 +167,38 @@ function tangentModel(root, start) {
       out.set(`\\text{perimeter} = ${f(FG)} + ${f(FH)} + ${f(GH)} = ${f(FG + FH + GH)}\\text{ cm}`, true,
         `橙圓半徑 8、綠圓半徑 ${rg}、藍圓直徑 48（半徑 24）。每兩圓相切，所以 FGH 每邊都是一個半徑和：FG = ${f(FG)}、FH = ${f(FH)}、GH = ${f(GH)}。`,
         { yes: "周界" });
+    } else if (id === "q22") {
+      /* Traced from pages/p06.jpg per specs/fig-q22.json: O (478.46,204.00), A (478.48,146.11),
+       * B (420.58,203.81), C (478.43,261.88), r 57.88 pt. One similarity transform only:
+       * every element is a measured page-pt value scaled by k and shifted by the canvas offset. */
+      const SC = 2.2, OX = 280, OY = 175;              // px per pt, canvas offset
+      const k = v / 16.0;                              // slider in cm; the page is drawn at 16 cm
+      const px = (p1) => OX + (p1[0] - 478.46) * SC * k;
+      const py = (p1) => OY + (p1[1] - 204.00) * SC * k;
+      const O = [478.46, 204.00], A = [478.48, 146.11], B = [420.58, 203.81], Cc = [478.43, 261.88];
+      S("circle", { cx: px(O), cy: py(O), r: 57.0 * SC * k, fill: "#fff", stroke: C.ink, "stroke-width": 1.8 }, svg);
+      for (const [p1, p2] of [[A, Cc], [B, O], [A, B], [B, Cc]]) {
+        segD(svg, px(p1), py(p1), px(p2), py(p2), C.ink, 1.8);
+      }
+      /* the right angle sits up-LEFT of O, between OA (up) and OB (left): arms 6.15 pt,
+       * stroke 0.98 pt, as measured (printed ink bbox x 472.33-477.33, y 197.67-203.00) */
+      const arms = 6.15, sz = arms * SC * k;
+      const r1 = [px(O), py(O) - sz], r2 = [px(O) - sz, py(O) - sz], r3 = [px(O) - sz, py(O)];
+      S("path", { d: `M${r1[0]},${r1[1]} L${r2[0]},${r2[1]} L${r3[0]},${r3[1]}`, fill: "none", stroke: C.ink, "stroke-width": 0.98 * SC * k }, svg);
+      dotD(svg, px(O), py(O));
+      const LET = [["A", 479.18, 140.83], ["B", 413.71, 205.41], ["O", 486.86, 205.53], ["C", 477.10, 268.28]];
+      for (const [nm, lx, ly] of LET) {
+        const cx2 = 280 + (lx - 478.46) * SC * k, cy2 = 175 + (ly - 204.00) * SC * k;
+        T(svg, cx2, cy2, nm, {
+          "font-size": 29 * k, style: `font-size:${29 * k}px`, "font-weight": 700, fill: C.ink,
+          "text-anchor": "middle", "dominant-baseline": "central",
+          stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round",
+        });
+      }
+      const area = (2 * v) * v / 2;
+      out.set(`\\text{area} = \\text{AC} \\times \\text{BO} \\div 2 = ${f(2 * v)} \\times ${f(v)} \\div 2 = ${f(area)}\\text{ cm}^2`, true,
+        `AC 是直徑 = 2 × ${f(v)} = ${f(2 * v)} cm；BO 是半徑 ${f(v)} cm 而且垂直 AC。三角形 ABC 的面積 = 底 × 高 ÷ 2 = ${f(2 * v)} × ${f(v)} ÷ 2 = ${f(area)} cm²。`,
+        { yes: "面積" });
     } else if (id === "q23") {
       /* Two large and two small circles round a rhombus: every side is R + r. */
       const R = v, r = 9, side = R + r;
@@ -452,6 +486,7 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
 const REGISTRY = {
   q18: (root) => tangentModel(root, "q18"),
   q19: (root) => tangentModel(root, "q19"),
+  q22: (root) => tangentModel(root, "q22"),
   q23: (root) => tangentModel(root, "q23"),
   q24: (root) => tangentModel(root, "q24"),
   q25: (root) => tangentModel(root, "q25"),
