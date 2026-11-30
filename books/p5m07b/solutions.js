@@ -34,6 +34,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q3",
+    blank: "D",
     boxes: [{
       steps: [
         t("The diameter passes through the centre O and has both ends on the circle."),
@@ -54,6 +55,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q5",
+    blank: "6.5 cm",
     boxes: [{
       steps: [
         t("Measure the widest distance across the circle, through O."),
@@ -63,6 +65,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q6",
+    blank: "OA, OB, OE",
     boxes: [{
       steps: [
         t("Half the diameter is a radius, so the segments that join O to the circle qualify."),
@@ -81,6 +84,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q8",
+    blank: "isosceles triangle",
     boxes: [{
       steps: [
         t("OA and OB are both radii of the same circle, so OA = OB."),
@@ -90,6 +94,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q9",
+    blank: "BE",
     boxes: [{
       steps: [
         t("BE passes through O, so BE is a diameter; AD does not pass through O."),
@@ -110,6 +115,7 @@ export const SOLUTIONS = [
 
   {
     id: "q11",
+    blank: "4, 32",
     boxes: [{
       steps: [
         h("(a)"),
@@ -123,6 +129,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q12",
+    blank: "18",
     boxes: [{
       steps: [
         t("MN passes through the centres of the 3 small circles, so it is made of 6 radii of 3 cm."),
@@ -132,6 +139,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q13",
+    blank: "34",
     boxes: [{
       steps: [
         t("The radius of the large circle is 17 cm."),
@@ -142,6 +150,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q14",
+    blank: "30",
     boxes: [{
       steps: [
         t("WZ joins the centre of a small circle to the centre of a large circle."),
@@ -151,6 +160,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q15",
+    blank: "120",
     boxes: [{
       steps: [
         m(`WX = 13 + 13 = 26\\ \\text{cm}`),
@@ -163,6 +173,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q16",
+    blank: "32",
     boxes: [{
       steps: [
         t("Each of the four parts of the shaded boundary is as long as a radius, 8 cm."),
@@ -172,6 +183,7 @@ export const SOLUTIONS = [
   },
   {
     id: "q17",
+    blank: "144, 48",
     boxes: [{
       steps: [
         h("(a)"),
@@ -314,25 +326,12 @@ export const SOLUTIONS = [
   },
   {
     id: "q29",
+    blank: "(a) XY, WX   (b) A. XY   (c) shorter",
     boxes: [{
       steps: [
-        h("(a)"),
-        t("A radius joins a centre to a point on its own circle. Check each segment:"),
-        t("SV ✗ — S to V is a diagonal (51.3 pt), longer than the radius (36.3 pt)."),
-        t("UV ✗ — it joins two corners, not a centre to its own circle."),
-        t("XY ✓ — from centre X to a point on its circle."),
-        t("WX ✓ — from centre X to a point on its circle."),
-        t("WY ✗ — it does not join a centre to its own circle."),
-        m(`= ${U("XY,\\ WX")}`),
-        h("(b)"),
-        t("The circle sits inside the square, so its radius is half the side of the square; XY is that radius."),
-        m(`= ${U("A.\\ XY")}`),
-        h("(c)"),
-        t("The circle touches the four sides of the square, so its diameter equals the side of the square."),
-        t("Perimeter of the square = 4 x side = 4 x diameter."),
-        m(`\\text{circumference} \\approx 3.14 \\times \\text{diameter} < 4 \\times \\text{diameter}`),
-        m(`= ${U("\\text{shorter}")}`),
-        note("The key's model answer says the side length of the square is four times its diameter — that is wrong. The side equals the diameter, so the perimeter is 4 x diameter, and 3.14 x diameter is shorter."),
+        m(`\\text{(a) }\\underline{XY,\\ WX}\\text{: }SV\\text{ is the diagonal }51.3\\text{ pt, not the radius }36.3\\text{ pt}`),
+        m(`\\text{(b) }\\underline{A.\\ XY}\\text{: the radius is half the side}`),
+        m(`\\text{(c) }\\underline{\\text{shorter}}\\text{: circumference }\\approx 3.14d < 4d = 4\\times\\text{side} = \\text{perimeter}`),
       ],
     }],
   },

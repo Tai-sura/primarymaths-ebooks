@@ -49,6 +49,7 @@ function loadUI() {
     if (saved.hints === false) state.hints = false;
   } catch { /* keep defaults */ }
   document.body.classList.toggle("no-hints", !state.hints);
+  if (typeof BOOK !== "undefined" && BOOK.plainAnswers) document.body.classList.add("plain-answers");
   if (!ink.getTool().type || ink.getTool().type === "hand") ink.setTool({ type: "read" });
 }
 

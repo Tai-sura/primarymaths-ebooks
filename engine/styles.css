@@ -1201,3 +1201,25 @@ body.embed-open { overflow: hidden; }
   pointer-events: auto; cursor: grab; touch-action: none;
 }
 .ink-ruler.busy .ink-ruler-grip, .ink-ruler.busy .ink-ruler-knob { cursor: grabbing; }
+
+/* ---------- a fill-in answer written on the printed line ----------
+   No card and no answer image: the answer is text, set just above the rule the
+   question printed, revealed by the same Play button as every other answer. */
+.qa.blank { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.qa.blank .qa-in { padding: 0; width: 100%; }
+.qa.blank .ln.blank-line {
+  position: absolute;
+  left: 2px;
+  bottom: 1px;
+  font: 600 13px/1 var(--font-ui);
+  color: var(--ink);
+  white-space: nowrap;
+  width: max-content;
+  max-width: none;
+  overflow: visible;
+}
+
+/* A book with plainAnswers shows no striped "tap" placeholder: the answer arrives
+   from the Play button, and the printed blank is the cue (as with the stamps). */
+.plain-answers .ln.hid.next::before { background: none; outline: 0; }
+.plain-answers .ln.hid.next::after { content: none; }

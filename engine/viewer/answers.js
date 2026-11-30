@@ -18,6 +18,8 @@ const BASE = BOOK.answerScale ?? 1;
  */
 const CARDS = BOOK.answers === "cards";
 const CARD_IDS = new Set(BOOK.answerCards || []);
+/** Fill-in questions whose answer is text written on the printed line itself. */
+const BLANK_IDS = new Set(BOOK.answerBlanks || []);
 const ANSWER_QUESTIONS = new Map();
 /** Questions whose graphic button already sits on the printed page. */
 const PAGE_CHIP = new Set();
@@ -32,7 +34,7 @@ export const META = {};
 for (const [id, sol] of Object.entries(SOLUTION_BY_ID)) {
   let n = 0;
   const boxes = sol.boxes.map((box) => box.steps.map((step) => ({ step, i: step.h ? -1 : n++ })));
-  META[id] = { boxes, total: n };
+  META[id] = { boxes, total: BLANK_IDS.has(id) ? 1 : n };
 }
 
 /**
@@ -504,6 +506,7 @@ function ctlGrid(qa, h) {
  */
 function placeCtl(qa, els) {
   const ctl = qa.querySelector(".ctl");
+  if (qa.classList.contains("blank")) return;
   const { rows, side, width } = ctlGrid(qa, qa.offsetHeight);
   ctl.style.setProperty("--rows", rows);
   ctl.classList.toggle("side", side);
@@ -674,6 +677,40 @@ export function buildOverlay(page, overlay) {
       chip.innerHTML = graphicButton(q.id);
       overlay.append(chip);
       PAGE_CHIP.add(q.id);
+    }
+    if (BLANK_IDS.has(q.id) && sol.blank) {
+      /* The answer is text on the printed line: no card, no image, no page growth.
+         Its Play button reveals it, the same ??as every other answer. */
+      const [rx0, ry0] = q.region;
+      const [bx0, by, bx1] = q.blankAt || [rx0 + 4, ry0 - 2, rx0 + 170];
+      const qa = document.createElement("div");
+      qa.className = "qa blank";
+      qa.dataset.q = q.id;
+      const width = Math.max(24, Math.min(595.32 - 6 - bx0, (bx1 || bx0 + 60) - bx0));
+      Object.assign(qa.style, { left: `${bx0}px`, top: `${by - 19}px`, width: `${width}px`, height: "20px" });
+      const inner = document.createElement("div");
+      inner.className = "qa-in";
+      const ln = document.createElement("div");
+      ln.className = "ln blank-line";
+      ln.dataset.q = q.id;
+      ln.dataset.i = "0";
+      ln.textContent = sol.blank;
+      inner.append(ln);
+      qa.append(inner);
+      overlay.append(qa);
+      const play = document.createElement("button");
+      play.type = "button";
+      play.className = "ans-play";
+      play.dataset.act = "stamp";
+      play.dataset.q = q.id;
+      play.textContent = "\u25B8";
+      play.title = "Show the answer";
+      const at = q.playAt || [bx1 + 2, by - 14];
+      Object.assign(play.style, { left: `${at[0]}px`, top: `${at[1]}px` });
+      overlay.append(play);
+      ANSWER_QUESTIONS.set(q.id, q);
+      q.space = 0;
+      continue;
     }
     if (q.stamps?.length) {
       // The answer is the teacher's own red mark cut from the ANS page: pasted back
@@ -1407,6 +1444,8 @@ export function layoutAnswers(world, layout) {
       if (qa.classList.contains("card")) continue;
       // A stamped answer has nothing to lay out: the key's own image is the answer.
       if (qa.classList.contains("stamp")) continue;
+      // A blank answer is text on the printed line: nothing to fit or scroll.
+      if (qa.classList.contains("blank")) continue;
       qa.classList.remove("flow", "scroll");
       qa.style.height = `${regionHeight(q)}px`;
       const sol = SOLUTION_BY_ID[q.id];
