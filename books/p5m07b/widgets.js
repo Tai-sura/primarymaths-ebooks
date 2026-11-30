@@ -209,32 +209,17 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       /* The shaded area reaches the circles, as the page draws it: its left corner is the Z centre,
        * and the top and bottom corners run on until they meet the circumference that is next to
        * them (Y above, Z below). The right corner keeps the measured spot. */
-      const RAW = [[407.00, 667.33], [424.33, 641.67], [451.67, 659.67], [430.33, 686.33]];
-      const CENT = [428.33, 663.94];
-      const C3 = [[404.87, 667.41, 34.0], [435.60, 626.52, 17.0], [490.06, 667.46, 51.0]];
-      /* push a corner out along its own ray until it lands on the first circumference it meets */
-      const toRim = (c) => {
-        const ux0 = c[0] - CENT[0], uy0 = c[1] - CENT[1];
-        const L0 = Math.hypot(ux0, uy0) || 1;
-        const ux = ux0 / L0, uy = uy0 / L0;
-        let best = 0;
-        for (const [ox, oy, r] of C3) {
-          const dx = c[0] - ox, dy = c[1] - oy;
-          const b = 2 * (dx * ux + dy * uy), cc = dx * dx + dy * dy - r * r;
-          const disc = b * b - 4 * cc;
-          if (disc < 0) continue;
-          const t1 = (-b - Math.sqrt(disc)) / 2 > 0 ? (-b - Math.sqrt(disc)) / 2 : (-b + Math.sqrt(disc)) / 2;
-          if (t1 > 0 && (best === 0 || t1 < best)) best = t1;
-        }
-        return best > 0 ? [c[0] + ux * best, c[1] + uy * best] : c;
-      };
-      const SQ0 = [RAW[0], toRim(RAW[1]), RAW[2], toRim(RAW[3])];
-      const LC = SQ0[0];
-      const sq = SQ0.map((q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10]);
+      /* maths-lead measured the printed square twice (fill boundary + ink centreline, W132):
+       * its four ink corners are A, and the grey stops on the inside of the 2.4 pt line, so the
+       * fill is the same square pulled in by 1.216 pt along each diagonal (B). */
+      const SQ_A = [[404.87, 667.41], [425.30, 640.22], [452.50, 660.61], [432.07, 687.80]];
+      const SQ_B = [[406.07, 667.24], [425.47, 641.42], [451.30, 660.78], [431.90, 686.60]];
+      const LC = SQ_A[0];
+      const sc10 = (q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10];
+      const sq = SQ_A.map(sc10);
       const sqPts = sq.map((q) => `${X(q[0])},${Y(q[1])}`).join(" ");
-      /* The shading covers the square only; the corners above are where the lines end. */
-      const sqFillPts = RAW.map((q) => [LC[0] + (q[0] - LC[0]) * v / 10, LC[1] + (q[1] - LC[1]) * v / 10])
-        .map((q) => `${X(q[0])},${Y(q[1])}`).join(" ");
+      /* The shading covers the square only, inset to the inside of the line. */
+      const sqFillPts = SQ_B.map(sc10).map((q) => `${X(q[0])},${Y(q[1])}`).join(" ");
       /* Fills first, then every stroke. The page draws each circle's arc over the grey square
        * (see pages/p06.jpg), so drawing the grey fill last would wash those arcs out. */
       for (const [px1, py1, pr] of CIRCLES) {
