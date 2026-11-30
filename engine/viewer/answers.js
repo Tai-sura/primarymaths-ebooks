@@ -19,6 +19,8 @@ const BASE = BOOK.answerScale ?? 1;
 const CARDS = BOOK.answers === "cards";
 const CARD_IDS = new Set(BOOK.answerCards || []);
 const ANSWER_QUESTIONS = new Map();
+/** Questions whose graphic button already sits on the printed page. */
+const PAGE_CHIP = new Set();
 
 /** True when this question's working opens in a card over the page. */
 function isCard(q) {
@@ -549,7 +551,7 @@ function ctlHTML(id) {
     <button type="button" data-act="all" data-q="${id}" title="Show every step">»</button>
     <button type="button" data-act="back" data-q="${id}" title="Hide the last step">◂</button>
     <button type="button" data-act="reset" data-q="${id}" title="Hide all steps">↺</button>
-    ${canGraphic(id) ? graphicButton(id) : ""}
+    ${canGraphic(id) && !PAGE_CHIP.has(id) ? graphicButton(id) : ""}
     ${hasGuide(id) ? guideButton(id) : ""}
     <span class="prog" data-q="${id}"></span>
   </div>`;
@@ -661,6 +663,17 @@ export function buildOverlay(page, overlay) {
       chip.innerHTML = (canGraphic(q.id) ? graphicButton(q.id) : "") + (hasGuide(q.id) ? guideButton(q.id) : "");
       overlay.append(chip);
       continue;
+    }
+    if (!sol.printed && BOOK.pageGraphics && canGraphic(q.id) && q.graphicAt) {
+      /* An inline answer keeps its working in the region, so its graphic button would
+         otherwise sit at the bottom of that working - off screen. Put the same amber
+         chip on the printed page at the spot extract_pages.py measured as clear. */
+      const chip = document.createElement("div");
+      chip.className = "ctl printed";
+      Object.assign(chip.style, { left: `${q.graphicAt[0]}px`, top: `${q.graphicAt[1]}px` });
+      chip.innerHTML = graphicButton(q.id);
+      overlay.append(chip);
+      PAGE_CHIP.add(q.id);
     }
     if (q.stamps?.length) {
       // The answer is the teacher's own red mark cut from the ANS page: pasted back

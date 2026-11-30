@@ -332,6 +332,7 @@
       }
     }
   },
+  "pageGraphics": true,
   "answerCards": [
     "q3",
     "q5",
