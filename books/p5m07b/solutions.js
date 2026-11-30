@@ -115,7 +115,10 @@ export const SOLUTIONS = [
 
   {
     id: "q11",
-    blank: "4, 32",
+    blanks: [
+      { text: "4", at: [436.7, 550.7, 500] },
+      { text: "32", at: [429.7, 577.7, 493] },
+    ],
     boxes: [{
       steps: [
         h("(a)"),
@@ -183,7 +186,10 @@ export const SOLUTIONS = [
   },
   {
     id: "q17",
-    blank: "144, 48",
+    blanks: [
+      { text: "144", at: [351, 695, 414.3] },
+      { text: "48", at: [247, 722, 310.3] },
+    ],
     boxes: [{
       steps: [
         h("(a)"),
@@ -329,9 +335,11 @@ export const SOLUTIONS = [
     blank: "(a) XY, WX   (b) A. XY   (c) shorter",
     boxes: [{
       steps: [
-        m(`\\text{(a) }\\underline{XY,\\ WX}\\text{: }SV\\text{ is the diagonal }51.3\\text{ pt, not the radius }36.3\\text{ pt}`),
+        m(`\\text{(a) }\\underline{XY,\\ WX}`),
+        t("SV joins S to corner V outside the circle, so it is longer than a radius."),
         m(`\\text{(b) }\\underline{A.\\ XY}\\text{: the radius is half the side}`),
         m(`\\text{(c) }\\underline{\\text{shorter}}\\text{: circumference }\\approx 3.14d < 4d = 4\\times\\text{side} = \\text{perimeter}`),
+        note("The key's 'side = 4 x diameter' is wrong. Perimeter = 4 x side = 4d; circumference (about 3.14d) is shorter. SV = r x sqrt(2), about 1.41r."),
       ],
     }],
   },

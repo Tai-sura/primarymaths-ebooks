@@ -34,7 +34,7 @@ export const META = {};
 for (const [id, sol] of Object.entries(SOLUTION_BY_ID)) {
   let n = 0;
   const boxes = sol.boxes.map((box) => box.steps.map((step) => ({ step, i: step.h ? -1 : n++ })));
-  META[id] = { boxes, total: BLANK_IDS.has(id) ? 1 : n };
+  META[id] = { boxes, total: BLANK_IDS.has(id) ? Math.max(1, sol.blanks?.length || 1) : n };
 }
 
 /**
@@ -678,35 +678,56 @@ export function buildOverlay(page, overlay) {
       overlay.append(chip);
       PAGE_CHIP.add(q.id);
     }
-    if (BLANK_IDS.has(q.id) && sol.blank) {
-      /* The answer is text on the printed line: no card, no image, no page growth.
-         Its Play button reveals it, the same ??as every other answer. */
+    if (BLANK_IDS.has(q.id) && (sol.blank || sol.blanks)) {
+      /* The answer is text written on the printed rule: no card, no image, no page
+         growth. It stays hidden until this question's Play is pressed, and the same
+         Play hides it again. A question may print more than one blank line, so the
+         solution may carry sol.blanks = [{ text, at: [x0, y, x1] }, ...]. */
       const [rx0, ry0] = q.region;
-      const [bx0, by, bx1] = q.blankAt || [rx0 + 4, ry0 - 2, rx0 + 170];
+      const parts = sol.blanks?.length
+        ? sol.blanks.map((b) => ({ text: b.text, at: b.at }))
+        : [{ text: sol.blank, at: q.blankAt || [rx0 + 4, ry0 - 2, rx0 + 170] }];
+      const xs = parts.flatMap((p) => [p.at[0], p.at[2] || p.at[0] + 60]);
+      const ys = parts.flatMap((p) => [p.at[1]]);
+      const left = Math.min(...xs);
+      const top = Math.min(...ys) - 20;
+      const width = Math.max(24, Math.min(595.32 - 6 - left, Math.max(...xs) - left));
+      const height = Math.max(...ys) - Math.min(...ys) + 20;
       const qa = document.createElement("div");
       qa.className = "qa blank";
       qa.dataset.q = q.id;
-      const width = Math.max(24, Math.min(595.32 - 6 - bx0, (bx1 || bx0 + 60) - bx0));
-      Object.assign(qa.style, { left: `${bx0}px`, top: `${by - 19}px`, width: `${width}px`, height: "20px" });
+      Object.assign(qa.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
       const inner = document.createElement("div");
       inner.className = "qa-in";
-      const ln = document.createElement("div");
-      ln.className = "ln blank-line";
-      ln.dataset.q = q.id;
-      ln.dataset.i = "0";
-      ln.textContent = sol.blank;
-      inner.append(ln);
+      parts.forEach((part, i) => {
+        const ln = document.createElement("div");
+        ln.className = "ln blank-line hid";
+        ln.dataset.q = q.id;
+        ln.dataset.i = String(i);
+        ln.textContent = part.text;
+        ln.style.top = `${part.at[1] - Math.min(...ys)}px`;
+        ln.style.left = `${part.at[0] - left + 2}px`;
+        inner.append(ln);
+      });
       qa.append(inner);
       overlay.append(qa);
       const play = document.createElement("button");
       play.type = "button";
       play.className = "ans-play";
-      play.dataset.act = "stamp";
+      play.dataset.act = "blank";
       play.dataset.q = q.id;
-      play.textContent = "\u25B8";
+      play.textContent = "▸";
       play.title = "Show the answer";
-      const at = q.playAt || [bx1 + 2, by - 14];
+      const at = q.playAt || [Math.max(...xs) - 24, Math.min(...ys) - 20];
       Object.assign(play.style, { left: `${at[0]}px`, top: `${at[1]}px` });
+      play.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const out = !qa.classList.contains("out");
+        qa.classList.toggle("out", out);
+        qa.querySelectorAll(".ln").forEach((el) => el.classList.toggle("hid", !out));
+        play.classList.toggle("on", out);
+        play.title = out ? "Hide the answer" : "Show the answer";
+      });
       overlay.append(play);
       ANSWER_QUESTIONS.set(q.id, q);
       q.space = 0;

@@ -1210,7 +1210,7 @@ body.embed-open { overflow: hidden; }
 .qa.blank .ln.blank-line {
   position: absolute;
   left: 2px;
-  bottom: 1px;
+  top: 0;
   font: 600 13px/1 var(--font-ui);
   color: var(--ink);
   white-space: nowrap;
@@ -1218,8 +1218,11 @@ body.embed-open { overflow: hidden; }
   max-width: none;
   overflow: visible;
 }
+/* The answer text is a text node, not a child element, so .ln.hid's rule for children
+   does not reach it: hide the line itself until its Play button is pressed. */
+.qa.blank .ln.blank-line.hid { visibility: hidden; }
 
 /* A book with plainAnswers shows no striped "tap" placeholder: the answer arrives
    from the Play button, and the printed blank is the cue (as with the stamps). */
-.plain-answers .ln.hid.next::before { background: none; outline: 0; }
+.plain-answers .ln.hid::before { background: none; outline: 0; box-shadow: none; }
 .plain-answers .ln.hid.next::after { content: none; }
