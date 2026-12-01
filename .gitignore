@@ -7,3 +7,6 @@ tools/_manim/
 /media/
 __pycache__/
 node_modules/
+
+# sync provenance holds local absolute paths - private, not for the public repo
+docs/.sync-manifest.json

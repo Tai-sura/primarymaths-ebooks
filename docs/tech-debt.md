@@ -26,6 +26,8 @@
 | TD-017 | `Chief` 的 role prompt（`bot\state.json` 的 `instructions` 是空字串） | Chief 的行為邊界只散落在 12 個 capability、ADR-0002／0003／0004 與 `docs/04` §5，冇一份可以 review 的權責文件 | 下一個接手的人或新 Bot 無法一次看清誰簽核、誰 push、誰 bump；改一條規則要改幾處 | 開 `canon\docs\chief-authority.md`（一頁：角色、兩站、出貨權責、唔碰什麼） | 30 分鐘 | **done 2026-11-29**（`canon\docs\chief-authority.md` 已寫；決定唔放進 prompt，避免第二份真相） |
 | TD-018 | `ebook-starter-v2\tools\sync_docs.ps1` | 預設 target 仍指向已凍結的 `ebook-engine\docs` 與 `ebook-maths\docs`；改成真 worktree 乾跑時 physics 15 個 conflict、maths 4 個，而 `-Force` 會直接用 canon 覆蓋 physics 副本獨有內容 | 照 skill「改 canon 然後 sync」會寫錯樹；手一滑用 `-Force` 就靜靜刪走 repo 獨有的內容，而且 git diff 會以「canon 版」合理化 | 預設 target 改為 `deploy-phy11\docs`／`deploy-primarymaths\docs`；冇 `-Force` 時逐檔列「將新增／將覆蓋 ＋ 兩邊 bytes／md5 ＋ 首個差異行」而唔寫檔；`-Force` 另需 `-PreflightOk` 才覆蓋 | 1 小時 | **done 2026-11-29**（腳本已改：預設 target 指 `deploy-phy11\docs`／`deploy-primarymaths\docs`；乾跑逐檔列將變更與首個差異行；`-Apply -Force` 冇 `-PreflightOk` 會 REFUSED、exit 1。未對真 target 用過 `-Force`） |
 | TD-019 | 兩個 repo 的 `docs/*.md` 工作檔 | repo 副本是 CRLF、canon 是 LF；同一個檔兩邊 bytes 差＝行數（`00-agent-team.md` 兩邊都 387 行，target 多 387 B）；sync 乾跑把 13 個檔報成 conflict，實際內容相同 | 每次 sync 都有大量假衝突，會掩蓋真實差異；用 raw md5 比對其實失效 | 加 `.gitattributes` 對 `docs/**` 強制 `text eol=lf`；sync 已改為正規化比對（只治症狀） | 30 分鐘 | open（正規化已減低症狀，bytes 差異仍在；強制 LF 會令 15 個檔一次大 diff，要另開一次做） |
+| TD-029 | `ebook-starter-v2\tools\`、`workspace\session-repair\`、`workspace\ops\` | 這些工具（`sync_docs.ps1`、session 修復 kit、掃描器、事故覆盤）只存在磁碟，冇 git、冇版本、冇 tag | 改壞無法回滾；其他 Bot 無法 review；換機即失去；同一個工具會出現多個手改版本 | 把 canon 的 `tools/` 與 `ops/` 納入版控（或收進 `ebook-starter-v2` 成一個 repo），每個工具附 README 與版本號 | 半天 | open |
+| TD-030 | DSH session log 格式（`session.v4.jsonl.zstd`） | 之前冇任何文件記錄「多個 zstd frame、frame 1 只裝 header 一行、frame header descriptor 0x04、seq 必須 dense」；修復時要靠讀 asar 才拼出來，結果連撞兩次牆 | 任何重寫 session 檔的人會重複同一個錯 | 已寫入 `workspace\session-repair\README.md`（實測數字＋造檔三條硬規矩） | 30 分鐘 | done 2026-12-01（檔案：`session-repair\README.md`） |
 
 ## 已修（保留紀錄，唔要刪）
 
@@ -54,23 +56,7 @@
 | TD-026 | books/p5m07b/widgets.js | 兩個 session（W114 q28、W120 q24）同時寫同一檔，互相覆蓋風險 | 同一個 Bot 被派兩個並行 work 改同一檔 | **單一寫手**：同一檔案同一時間只有一個 session；後續 work 用 queue，不並行 | open |
 | TD-027 | check_book --shots | 8 張截圖有 5 張檔名與內容不符（用 viewport 座標當文件座標＋pan 過渡未完成） | 證據工具本身有 bug，未修就當「已逐張看過」 | 修工具前改用 element screenshot；任何「已看過」都要貼得出對應檔名與內容 | open |
 | TD-028 | 疊圖驗收 | 疊圖報「平均 0.19 px」，但肉眼見到兩套圓明顯分離 | 只量徑向命中樣本，冇驗 widget 實際繪出的 page pt 幾何 | 收貨要三件：widget 幾何 dump（page pt）＋印刷量值＋side-by-side 同比例圖；疊圖只作輔助 | open |
+| TD-031 | 圖形對版（p5m07b q24／q25，v218–v230） | 同一張圖九版仍不準：顏色遮罩取極值（q24 得 115.9×109.6 pt，實際 33×34）、顏色遮罩＋腐蝕（偏小）、凸包轉角（被線切碎）、Hough 邊緣（擬合到線網）、幾何推算（q25 一度把正方形邊當大圓，r 64 vs 46.30）；又憑低解析截圖判「灰蓋住弧」「大圓太大」；每次改多項，新錯掩蓋舊修 | 用推論代替實測；冇規格、冇逐項殘差，改幾版都無法收斂 | 每圖先落 `books/<id>/specs/fig-<qid>.json`（墨跡清單＋每項兩法量測），程式只從規格取數，逐項殘差 ≤0.3 pt；禁用顏色遮罩取極值、腐蝕取極值、截圖縮放、幾何推算代替量測；一次只改一項。規則在 docs/01 Stage 5 | **done 2026-12-01**（規則已寫入 docs/01 Stage 5；p5m07a q46 為首個全程實例，v234） |
+| TD-032 | widget 改圖回報 | 多版只講「已改好」，冇同時貼該版量測值與與印刷的差，用戶只能逐版肉眼比 | 無法核對、無法比較版本 | 每次改圖 commit 前附「元素｜印刷實測｜本版實測（live DOM→page pt）｜差」表，並在回報貼出；數據為準、肉眼為輔 | open |
 
 **共通教訓（一句）**：這批錯誤全部是「用推論代替實測」——簽收、答案顯示、按鈕可達、印刷量值、檔案擁有權，每一項都可以用一兩個數字證實，但當時冇做。
-
-## TD-029 — 圖形對版來回多版仍不準（p5m07b q24／q25，v218–v230，2026-11-30）
-
-**錯在哪**：同一張圖先後用顏色遮罩取極值（q24 得出 115.9×109.6 pt，實際 33×34）、顏色遮罩＋腐蝕（偏小）、凸包轉角（被線切碎）、Hough 邊緣（擬合到線網而非方塊）、幾何推算（q25 一度把正方形邊當大圓，r 64 vs 46.30）；又憑低解析截圖判斷「灰蓋住弧」「大圓太大」；每次改多項，令新錯掩蓋舊修。九版之後才由 maths-lead 用兩種方法交叉核（填色邊界最小二乘＋墨中心線剖面）得出可照填的數值。
-
-**今後怎防**：
-1. 每個圖先落一份量測規格（`books/<book>/reference/fig-<qid>.json`）：圓心、半徑、四角、線端點、線寬、填色值、允許誤差；程式只從規格取數。
-2. 每個量須兩種方法交叉核並報方法／門檻／樣本數／殘差；差異 >0.3 pt 停手回報。
-3. 禁用：顏色遮罩取極值、腐蝕取極值、截圖縮放判斷、幾何推算代替量測。
-4. 一次只改一項，改完出逐項殘差表（widget render 疊印刷），只接受「該項改善、其餘不變差 >0.5 pt」。
-5. 回覆用戶圈出的位置前，先量該項並附放大裁圖與候選清單，不臆測。
-6. widgets 面板顯示版本號，讓用戶能確認已載入新版。
-
-## TD-030 — 每次改圖必須附量測數據（2026-11-30 用戶指示）
-
-**錯在哪**：q24／q25 多版只講「已改好」，沒有同時貼出該版的量測值與與印刷的差，用戶無法核，只能逐版肉眼比。
-
-**今後怎防**：任何 widget 圖形改動，commit 前必須附一張表：元素｜印刷實測｜本版實測（live DOM 換算 page pt）｜差；並在回報訊息內貼出，數據為準，肉眼為輔。

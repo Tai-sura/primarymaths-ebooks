@@ -275,6 +275,13 @@ which way does the body move in the motion the widget shows. A figure that fails
 six is redrawn, however good its numbers are. Ask for these six lines in the delivery report —
 an author who has not been asked will choose whichever side leaves the readout column more room.
 
+**Then reproduce it from a written spec, item by item.** The ink inventory, the two-method
+measurements, the `data-role` coverage count and the per-item residual table (0.3 pt, with the
+print's own departures recorded rather than copied) are in
+[01-workflow.md Stage 5](01-workflow.md). Acceptance needs three pieces of evidence — geometry
+dump, printed values, side-by-side at one scale — and an overlay alone is not a comparison
+(TD-028).
+
 
 ---
 
