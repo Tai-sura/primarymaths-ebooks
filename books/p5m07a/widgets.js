@@ -994,6 +994,164 @@ function rectRoundCircle(root, card) {
   again();
 }
 
+/* q46: every number in this picture is read from books/p5m07a/specs/fig-q46.json, which
+ * maths-lead measured off pages/p09.jpg. Nothing below types a coordinate: the model (the three
+ * radii, the two directions, the point on OS) is scaled by one uniform px-per-cm, the letters sit
+ * at their measured page-pt centroids, and the stroke widths are the measured pt widths. The
+ * page's own right-angle mark is skewed (equal arms 6.2 / 3.5 pt, one 15 deg off OS), so it is
+ * redrawn as a true square with the spec's 6 pt arm. */
+/* Ink-centroid correction per letter, in scene px, measured on the live render: Times' Q tail
+ * drops its ink centroid below the cap centre the baseline was computed from. The other four
+ * letters already land within 0.2 pt, so their entries stay at zero. */
+const LETTER_NUDGE = {
+  P: [0.7, 1.6],
+  Q: [0.2, -1.4],
+  R: [0.9, 0.2],
+};
+
+function q46Figure(root) {
+  root.append(question("O 是大圓的圓心。PQ 穿過 O，OS 垂直 PQ，S 在大圓上。"
+    + "小圓內切大圓於 S、外切中圓於 R。求 (a) 小圓半徑、(b) PQ 的長度、(c) 三角形 OPS 的面積。"));
+  const svg = scene(392, 392);
+  const slot = H("div", { class: "g-btns" });
+  const note = H("p", { style: "color:#8a8f98;font-size:13px;margin:4px 0" }, ["量度規格載入中…"]);
+  const out = readout();
+  root.append(svg, slot, note, out.el);
+
+  fetch(new URL("./specs/fig-q46.json", import.meta.url))
+    .then((res) => { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+    .then((spec) => {
+      note.textContent = "";
+      const s = slider({
+        label: "大圓半徑 R（cm）", min: 6, max: 12, step: 0.5,
+        value: spec.model_cm.large_radius, play: false,
+      });
+      s.on((v) => draw(spec, v));
+      slot.append(s.el);
+      draw(spec, spec.model_cm.large_radius);
+    })
+    .catch((err) => { note.textContent = "量度規格載入失敗：" + err.message; });
+
+  /** Redraws the whole figure at radius R. Every length is a model length times one scale K, so the
+   * picture stays exact at any K; K itself is chosen per R (see the fit loop below). */
+  function draw(spec, R) {
+    const O0 = [196, 196];                          // centre of the 392 x 392 canvas
+    const ref = spec.circles.large.c;               // the printed centre O, in page pt
+    const m = spec.model_cm;
+    const dirP = (m.direction_PQ_deg * Math.PI) / 180;
+    /* the spec's draw rule: OS is square to PQ (the page measures 89.89 deg; the widget uses 90) */
+    const dirS = dirP - Math.PI / 2;
+    const rMid = m.middle_radius / m.large_radius;  // 4 / 8
+    const rSmall = m.small_radius / m.large_radius; // 2 / 8
+    const rOnOS = Math.hypot(m.R[0], m.R[1]) / m.large_radius;   // 6 / 8
+    const rm = R * rMid, rs = R * rSmall, rp = R * rOnOS;
+    const w = spec.stroke_widths_pt;
+    const scaleL = R / m.large_radius;              // a letter follows the point it names
+
+    /** Draws the whole figure at K scene px per centimetre. */
+    function paint(K) {
+      const q = K / spec.scale_pt_per_cm;           // scene px per page pt
+      /* the spec's model_cm is in page orientation (y grows downwards), so no flip here */
+      const at = (x, y) => [O0[0] + x * K, O0[1] + y * K];
+      const P = at(rm * Math.cos(dirP), rm * Math.sin(dirP));
+      const Q = at(-R * Math.cos(dirP), -R * Math.sin(dirP));
+      const S1 = at(R * Math.cos(dirS), R * Math.sin(dirS));
+      const Rp = at(rp * Math.cos(dirS), rp * Math.sin(dirS));
+
+      /* Every element carries the inventory name from the spec as data-role, so the 14 items can
+       * be counted straight off the live SVG DOM (see the inventory audit) instead of eyeballed. */
+      clear(svg);
+      S("circle", { cx: O0[0], cy: O0[1], r: R * K, fill: "none", stroke: C.ink, "stroke-width": w.large * q, "data-role": "circle:large" }, svg);
+      S("circle", { cx: O0[0], cy: O0[1], r: rm * K, fill: "none", stroke: C.ink, "stroke-width": w.middle * q, "data-role": "circle:middle" }, svg);
+      S("circle", { cx: Rp[0], cy: Rp[1], r: rs * K, fill: "none", stroke: C.ink, "stroke-width": w.small * q, "data-role": "circle:small" }, svg);
+      S("line", { x1: P[0], y1: P[1], x2: Q[0], y2: Q[1], stroke: C.ink, "stroke-width": w.PQ * q, "data-role": "line:PQ" }, svg);
+      S("line", { x1: O0[0], y1: O0[1], x2: S1[0], y2: S1[1], stroke: C.ink, "stroke-width": w.OS * q, "data-role": "line:OS" }, svg);
+      /* PS is the hypotenuse of triangle OPS, which part (c) asks about; the page prints it and
+       * round 1 of the spec missed it. Both ends are the model's P and S, so its length is 8.944 cm
+       * at R = 8 — never typed. */
+      S("line", { x1: P[0], y1: P[1], x2: S1[0], y2: S1[1], stroke: C.ink, "stroke-width": w.PS * q, "data-role": "line:PS" }, svg);
+
+      /* the right angle at O, between the ray to P and the ray to S: a true square, 6 pt arms */
+      const arm = 6 * q;
+      const unit = (to) => {
+        const dx = to[0] - O0[0], dy = to[1] - O0[1], len = Math.hypot(dx, dy) || 1;
+        return [dx / len, dy / len];
+      };
+      const uP = unit(P), uS = unit(S1);
+      S("path", {
+        d: `M${O0[0] + uP[0] * arm},${O0[1] + uP[1] * arm} `
+          + `L${O0[0] + (uP[0] + uS[0]) * arm},${O0[1] + (uP[1] + uS[1]) * arm} `
+          + `L${O0[0] + uS[0] * arm},${O0[1] + uS[1] * arm}`,
+        fill: "none", stroke: C.ink, "stroke-width": w.mark * q, "stroke-linejoin": "miter",
+        "data-role": "mark:right-angle-at-O",
+      }, svg);
+
+      /* only O and R are filled dots on the page; P, Q and S are intersections */
+      S("circle", { cx: O0[0], cy: O0[1], r: spec.dots.O.r * q, fill: C.ink, "data-role": "dot:O" }, svg);
+      S("circle", { cx: Rp[0], cy: Rp[1], r: spec.dots.R.r * q, fill: C.ink, "data-role": "dot:R" }, svg);
+
+      /* The five letters sit at their measured page-pt centroids, scaled with R so a letter stays
+       * beside the point it names, plus the ink-centroid correction measured on this very render
+       * (Times' Q carries its tail below the baseline, so its ink sits lower than the cap centre). */
+      for (const ch of ["O", "P", "Q", "R", "S"]) {
+        const c = spec.letters[ch].c;
+        const n = LETTER_NUDGE[ch] || [0, 0];
+        const x = O0[0] + (c[0] - ref[0]) * q * scaleL + n[0];
+        const y = O0[1] + (c[1] - ref[1]) * q * scaleL + n[1];
+        T(svg, x, y + (spec.letters.cap_height_pt * q) / 2, ch, {
+          "font-size": spec.letters.font_size_pt * q,
+          "font-family": "Times New Roman, Times, serif",
+          "text-anchor": "middle", fill: C.ink, "data-role": "letter:" + ch,
+        });
+      }
+
+      /* version stamp, bottom right, in the 16 px margin so it never covers the figure */
+      const stamp = `q46 · spec ${(spec.measured_by.match(/\d{4}-\d{2}-\d{2}/) || ["2026-12-01"])[0]}`;
+      T(svg, 384, 384, stamp, { "font-size": 9.5, fill: C.grey, "text-anchor": "end", "data-role": "stamp" });
+    }
+
+    /** Union bbox of the marks the figure itself draws; the version stamp is not a mark. */
+    function inkExtent() {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const el of svg.querySelectorAll("circle,line,path,text")) {
+        if (el.closest("defs") || el.getAttribute("data-role") === "stamp") continue;
+        const b = el.getBBox();
+        x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y);
+        x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
+      }
+      return { x0, y0, x1, y1 };
+    }
+
+    /* K = 15 is the printed page's own scale, and it is the scale the residual table is measured
+     * at, so R = 8 must keep it. The letters stand outside the circles, so at R = 12 a fixed 15
+     * pushes Q and S past the canvas instead of shrinking it — the fit below takes the largest
+     * distance from O to any mark (measured on the live DOM, never typed) and reduces K only as far
+     * as needed for every mark to keep the margin. CLEAR = 17 rather than 16 because getBBox
+     * ignores the stroke, whose half width is under 1 px. */
+    const MAX_K = 15, CLEAR = 17;
+    let K = MAX_K;
+    for (let pass = 0; pass < 4; pass += 1) {
+      paint(K);
+      const e = inkExtent();
+      const need = Math.max(e.x1 - O0[0], e.y1 - O0[1], O0[0] - e.x0, O0[1] - e.y0);
+      if (need <= 196 - CLEAR) break;
+      K *= (196 - CLEAR) / need;
+    }
+    svg.dataset.k = K.toFixed(3);
+
+    /* the readings: every ratio comes from the spec's model, never typed */
+    const f1 = (v) => v.toFixed(1);
+    out.set(
+      `\\text{(a) } r = R \\div 4 = ${f1(R * rSmall)}\\text{ cm},\\qquad `
+      + `\\text{(b) } PQ = 1.5R = ${f1(R * (1 + rMid))}\\text{ cm},\\qquad `
+      + `\\text{(c) } \\triangle OPS = R^2 \\div 4 = ${f1((R * R * rMid) / 2)}\\text{ cm}^2`,
+      null,
+      "figure is a sketch; the lengths come from the given radius",
+      { yes: "答案" },
+    );
+  }
+}
+
 const REGISTRY = {
   q1: (root) => circleParts(root, "每一條直徑都穿過圓內同一個點。這個點叫做什麼？"),
   q2: (root) => circleParts(root, "由圓心畫到圓周的線段，叫做什麼？"),
@@ -1013,6 +1171,7 @@ const REGISTRY = {
   q25: (root) => threeInDiameter(root, "O 是大圓的圓心，OQ 是 9 cm。三個同樣大小的小圓的直徑排在直徑 PR 上。小圓的半徑是多少？"),  q25: (root) => threeInDiameter(root, "O 是大圓的圓心，OQ 是 9 cm。三個同樣大小的小圓的直徑排在直徑 PR 上。小圓的半徑是多少？"),
   q33: (root) => twoSmallCircles(root, "A 點和 D 點是兩個同樣大小小圓的圓心，B 點是大圓的圓心。BD = 24 cm，AC = 39 cm。大圓直徑和小圓半徑各是多少？"),  q33: (root) => twoSmallCircles(root, "A 點和 D 點是兩個同樣大小小圓的圓心，B 點是大圓的圓心。BD = 24 cm，AC = 39 cm。大圓直徑和小圓半徑各是多少？"),
   q37: (root) => rectRoundCircle(root, "O 是圓心，PQ 是直徑。長方形 TPQR 的周界是 90 cm。半徑和長方形面積各是多少？"),
+  q46: (root) => q46Figure(root),
 
   q36: (root) => circlesInRow(root, "四個相同的圓，直徑 24 cm。圖中每個圓都經過下一個圓的圓心。AB 有多長？", { count: 4, start: 12, overlap: true }),
   hw12: (root) => circlesInRow(root, "五個等圓，每個半徑 12 cm。AB 有多長？", { count: 5, start: 12 }),
