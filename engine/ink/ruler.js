@@ -131,6 +131,14 @@ export function createRuler(sheet, onChange = () => {}) {
     if (drag.mode === "move") {
       state.cx = drag.cx + (p.x - drag.start.x);
       state.cy = drag.cy + (p.y - drag.start.y);
+      const padX = 28;
+      const half = RULER_LEN / 2;
+      const minX = half;
+      const maxX = Math.max(minX, sheet.offsetWidth - half - padX);
+      const minY = RULER_H / 2;
+      const maxY = Math.max(minY, sheet.offsetHeight - RULER_H / 2);
+      state.cx = Math.min(maxX, Math.max(minX, state.cx));
+      state.cy = Math.min(maxY, Math.max(minY, state.cy));
     } else {
       const raw = Math.atan2(p.y - drag.centre.y, p.x - drag.centre.x) - drag.offset;
       state.angle = snapAngle(raw);
@@ -160,10 +168,16 @@ export function createRuler(sheet, onChange = () => {}) {
     on: () => state.on,
     state,
     snap: (point) => (state.on ? snapToEdge(point, state) : null),
-    /** Keep it usable when the sheet is resized or re-laid out. */
+    /** Keep bar + end knob inside the sheet (drawer-body overflow:auto clips otherwise). */
     clamp() {
-      state.cx = Math.min(sheet.offsetWidth, Math.max(0, state.cx));
-      state.cy = Math.min(sheet.offsetHeight, Math.max(0, state.cy));
+      const padX = 28; // .ink-ruler-knob hangs ~27px past the bar end
+      const half = RULER_LEN / 2;
+      const minX = half;
+      const maxX = Math.max(minX, sheet.offsetWidth - half - padX);
+      const minY = RULER_H / 2;
+      const maxY = Math.max(minY, sheet.offsetHeight - RULER_H / 2);
+      state.cx = Math.min(maxX, Math.max(minX, state.cx));
+      state.cy = Math.min(maxY, Math.max(minY, state.cy));
       paint();
     },
     destroy() {

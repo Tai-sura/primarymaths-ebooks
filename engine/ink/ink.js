@@ -69,7 +69,7 @@ function openDB(name) {
 }
 
 /** `dbName` keeps each book's ink apart; never rename it for a book in use. */
-export function createInk({ dbName, root = null, onActivate = null } = {}) {
+export function createInk({ dbName, root = null, onActivate = null, includeWidgets = false } = {}) {
   const strokes = [];
   /* One straight edge per page, built on first use and never saved with the ink. */
   const rulers = new Map();
@@ -87,6 +87,10 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
   let moving = null;
   let replay = null;
   let activeId = null;
+  /** Same pointer event can hit document + pane listeners; handle once. */
+  let seenDown = null;
+  let seenMove = null;
+  let seenUp = null;
   let eraserBatch = null;
   let saveTimer = 0;
   let dbPromise = null;
@@ -96,17 +100,42 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
   /** Limit .sheet lookups to one pane so left/right ink never collide. */
   let scopeRoot = root;
   let activate = onActivate;
+  /** Live widget ink hosts keyed by `w:<id>` (drawer / pane fullpage). */
+  const widgetSheets = new Map();
+  /** App chrome + widget controls: never steal these for ink. `.drawer` itself is NOT listed so the graphic surface can take ink. */
+  const UI_CHROME = "button, input, a, select, textarea, label, .ctl, .qa-bar, .ink-ruler, .toolbar, .topbar, .bar-show, .bar-hide, .sel-menu, .presenter, .ans-chip, .thumb, .more, #splitter, .drawer > header, .pane-fp-head, .g-slider, .g-btns, .g-tabs, .g-play, .widget-fp-btn";
 
   function scope() {
     return scopeRoot || document;
   }
 
+  function pruneWidgetSheets() {
+    for (const [key, el] of [...widgetSheets.entries()]) {
+      if (!el.isConnected) widgetSheets.delete(key);
+    }
+  }
+
   function sheets() {
-    return [...scope().querySelectorAll(".sheet")];
+    pruneWidgetSheets();
+    const found = [...scope().querySelectorAll(".sheet")];
+    for (const el of widgetSheets.values()) {
+      if (el.isConnected && !found.includes(el)) found.push(el);
+    }
+    return found;
   }
 
   function sheetByKey(key) {
+    pruneWidgetSheets();
+    const widget = widgetSheets.get(key);
+    if (widget?.isConnected) return widget;
     return scope().querySelector(`.sheet[data-key="${key}"]`);
+  }
+
+  function widgetSheetFromEvent(event) {
+    const direct = event.target.closest?.(".sheet-widget");
+    if (direct) return direct;
+    const host = event.target.closest?.("#graphic.open .drawer-body, .pane-fp.open .pane-fp-body");
+    return host?.querySelector(":scope > .sheet-widget") || null;
   }
 
   function sheetAt(x, y) {
@@ -180,6 +209,12 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
     if (!sheet) return null;
     const key = sheet.dataset.key;
     let ruler = rulers.get(key);
+    // Widget sheets are remounted often; drop a ruler whose DOM was destroyed with the old host.
+    if (ruler && !sheet.querySelector(":scope > .ink-ruler")) {
+      try { ruler.destroy(); } catch { /* ignore */ }
+      rulers.delete(key);
+      ruler = null;
+    }
     if (!ruler) {
       ruler = createRuler(sheet);
       rulers.set(key, ruler);
@@ -190,6 +225,24 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
   function toggleRuler(sheet) {
     const ruler = rulerFor(sheet);
     return ruler ? ruler.toggle() : false;
+  }
+
+  /** Open graphic drawer / pane-fullpage ink host, if any (`w:<id>`). */
+  function widgetSheet() {
+    pruneWidgetSheets();
+    for (const el of widgetSheets.values()) {
+      if (!el.isConnected) continue;
+      if (el.closest("#graphic.open, .pane-fp.open")) return el;
+    }
+    // Fallback for a host that was promoted / not yet registered in the map.
+    return document.querySelector("#graphic.open .sheet-widget, .pane-fp.open .sheet-widget");
+  }
+
+  function releaseRuler(key) {
+    const ruler = rulers.get(key);
+    if (!ruler) return;
+    try { ruler.destroy(); } catch { /* ignore */ }
+    rulers.delete(key);
   }
 
   /* ---------- history ---------- */
@@ -309,6 +362,11 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
     const k = rect.width / W;
     const want = Math.min(window.devicePixelRatio || 1, 2) * k;
     const key = sheet.dataset.key;
+    // Widget surfaces are small; keep a full-sheet canvas so ink tracks the figure, not the study pane.
+    if (sheet.classList.contains("sheet-widget")) {
+      const whole = Math.min(want, Math.sqrt(MAX_PIXELS / Math.max(1, W * H)));
+      return makeView({ x: 0, y: 0, w: W, h: H }, whole, want, false);
+    }
     const mine = strokes.filter((s) => s.page === key && !replayHidden.has(s.id));
     const needsSurface = sheetIsActive(key) || mine.some((s) => strokeOutside(s, W, H));
     // OneNote-like: while drawing (or when ink already sits past the paper), the
@@ -1034,25 +1092,37 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
 
   function onDown(event) {
     if (replay) stopReplay();
-    // App chrome stays clickable; the stage, page margins, and gaps between sheets take ink.
-    if (event.target.closest("button, input, a, select, textarea, label, .ctl, .qa-bar, .ink-ruler, .toolbar, .topbar, .bar-show, .bar-hide, .drawer, .sel-menu, .presenter, .ans-chip, .thumb, .more, #splitter")) return;
+    // App chrome + widget controls stay clickable; print stage and widget figure surfaces take ink.
+    if (event.target.closest(UI_CHROME)) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (seenDown === event) return;
+    seenDown = event;
     if (typeof activate === "function") activate();
     const drawing = tool.type !== "hand" && tool.type !== "read";
-    let sheet = event.target.closest?.(".sheet");
-    if (sheet && scopeRoot && !scopeRoot.contains(sheet)) return;
-    if (!sheet) {
-      // Read/hand keep pan/scroll on the empty beige stage; pen tools claim it like OneNote.
-      if (!drawing) return;
-      const stage = event.target.closest?.("#viewport, #viewport-que, #world, #world-que, #sidebar, #ink-ws");
-      if (!stage && event.target !== viewportEl) return;
-      if (scopeRoot && stage && stage !== viewportEl && !scopeRoot.contains(stage) && stage.id !== "sidebar") return;
-      // Do not steal thumbnail-list scrolling; only the beige gutter / empty sidebar chrome.
-      if (event.target.closest?.("#sidebar") && event.target.closest?.(".thumbs") && !event.target.closest?.(".thumb")) {
-        /* gutter inside the thumbs column is OK */
-      } else if (event.target.closest?.(".thumb")) return;
-      sheet = sheetAt(event.clientX, event.clientY) || nearestSheet(event.clientX, event.clientY);
-      if (!sheet) return;
+    // Prefer an open graphic's ink host so strokes sit on the figure, not the print page under a fullpage layer.
+    let sheet = widgetSheetFromEvent(event);
+    if (sheet) {
+      if (!includeWidgets) return;
+    } else {
+      // Open widget chrome without a host yet: never fall through onto the print sheet behind it.
+      if (event.target.closest?.("#graphic.open, .pane-fp.open")) return;
+      sheet = event.target.closest?.(".sheet");
+      if (sheet?.classList.contains("sheet-widget")) {
+        if (!includeWidgets) return;
+      } else if (sheet && scopeRoot && !scopeRoot.contains(sheet)) return;
+      if (!sheet) {
+        // Read/hand keep pan/scroll on the empty beige stage; pen tools claim it like OneNote.
+        if (!drawing) return;
+        const stage = event.target.closest?.("#viewport, #viewport-que, #world, #world-que, #sidebar, #ink-ws");
+        if (!stage && event.target !== viewportEl) return;
+        if (scopeRoot && stage && stage !== viewportEl && !scopeRoot.contains(stage) && stage.id !== "sidebar") return;
+        // Do not steal thumbnail-list scrolling; only the beige gutter / empty sidebar chrome.
+        if (event.target.closest?.("#sidebar") && event.target.closest?.(".thumbs") && !event.target.closest?.(".thumb")) {
+          /* gutter inside the thumbs column is OK */
+        } else if (event.target.closest?.(".thumb")) return;
+        sheet = sheetAt(event.clientX, event.clientY) || nearestSheet(event.clientX, event.clientY);
+        if (!sheet || sheet.classList.contains("sheet-widget")) return;
+      }
     }
     if (activeId !== null) {
       // A second finger or a palm never interrupts the Pencil.
@@ -1125,6 +1195,8 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
 
   function onMove(event) {
     if (event.pointerId !== activeId) return;
+    if (seenMove === event) return;
+    seenMove = event;
     if (laser?.down) {
       const own = sheetByKey(laser.page);
       if (own) laserPoint(own, event);
@@ -1161,6 +1233,8 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
   function onUp(event) {
     // A palm lifting off the glass must not end the Pencil stroke.
     if (event.pointerId !== activeId) return;
+    if (seenUp === event) return;
+    seenUp = event;
     finish();
   }
 
@@ -1291,11 +1365,11 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
         hide();
         return;
       }
-      if (event.target.closest?.("button, input, a, .toolbar, .topbar, .drawer, .thumb")) {
+      if (event.target.closest?.(UI_CHROME)) {
         hide();
         return;
       }
-      let sheet = event.target.closest?.(".sheet");
+      let sheet = widgetSheetFromEvent(event) || event.target.closest?.(".sheet");
       if (!sheet) sheet = sheetAt(event.clientX, event.clientY) || nearestSheet(event.clientX, event.clientY);
       if (!sheet || "noInk" in sheet.dataset) {
         hide();
@@ -1325,17 +1399,46 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
     const surfaces = [viewportEl];
     const sidebar = includeSidebar ? document.getElementById("sidebar") : null;
     if (sidebar) surfaces.push(sidebar);
+    // Graphic drawer sits outside both panes; only the ink that owns widgets listens there.
+    if (includeWidgets) {
+      const graphic = document.getElementById("graphic");
+      if (graphic) surfaces.push(graphic);
+    }
     for (const surface of surfaces) {
       surface.addEventListener("pointerdown", onDown, true);
       surface.addEventListener("pointermove", onMove, true);
       surface.addEventListener("pointerup", onUp, true);
       surface.addEventListener("pointercancel", onUp, true);
     }
+    // Pane-fullpage on the question side never reaches the answer viewport; catch widget
+    // surfaces at document level (deduped with the pane listeners above).
+    if (includeWidgets) {
+      const onWidgetDown = (event) => {
+        if (!widgetSheetFromEvent(event) && !event.target.closest?.("#graphic.open .drawer-body, .pane-fp.open .pane-fp-body")) return;
+        onDown(event);
+      };
+      const onWidgetMove = (event) => {
+        if (activeId === null) return;
+        const page = draft?.page || lasso?.page || moving?.page || laser?.page || "";
+        if (!String(page).startsWith("w:")) return;
+        onMove(event);
+      };
+      const onWidgetUp = (event) => {
+        if (activeId === null) return;
+        const page = draft?.page || lasso?.page || moving?.page || laser?.page || "";
+        if (!String(page).startsWith("w:")) return;
+        onUp(event);
+      };
+      document.addEventListener("pointerdown", onWidgetDown, true);
+      document.addEventListener("pointermove", onWidgetMove, true);
+      document.addEventListener("pointerup", onWidgetUp, true);
+      document.addEventListener("pointercancel", onWidgetUp, true);
+    }
     // Without this, Safari holds back quick successive Pencil strokes while it
     // checks for a double-tap, scroll or text-selection gesture.
     const claimStylus = (event) => {
       if (tool.type === "read" || tool.type === "hand") return;
-      if (event.target.closest?.("button, input, a, select, textarea, .ctl, .qa-bar, .toolbar, .topbar, .thumb")) return;
+      if (event.target.closest?.(UI_CHROME)) return;
       if ([...event.changedTouches].some((t) => t.touchType === "stylus")) event.preventDefault();
     };
     for (const surface of surfaces) {
@@ -1358,8 +1461,69 @@ export function createInk({ dbName, root = null, onActivate = null } = {}) {
     load();
   }
 
+  function sizeWidgetSheet(sheet, body) {
+    const h = Math.max(body.scrollHeight, body.clientHeight, 1);
+    sheet.style.width = "100%";
+    sheet.style.height = `${h}px`;
+  }
+
+  /** Put a sheet-like ink host under the mounted graphic so strokes persist per `w:<id>`. */
+  function attachWidget(body, id) {
+    if (!includeWidgets || !body || !id) return null;
+    pruneWidgetSheets();
+    const key = `w:${id}`;
+    body.dataset.widgetId = id;
+    let sheet = body.querySelector(":scope > .sheet-widget");
+    if (!sheet) {
+      sheet = document.createElement("div");
+      sheet.className = "sheet sheet-widget";
+      const hl = document.createElement("canvas");
+      hl.dataset.layer = "hl";
+      hl.className = "hl";
+      const pen = document.createElement("canvas");
+      pen.dataset.layer = "ink";
+      pen.className = "ink";
+      sheet.append(hl, pen);
+      body.insertBefore(sheet, body.firstChild);
+    }
+    sheet.dataset.key = key;
+    widgetSheets.set(key, sheet);
+    sizeWidgetSheet(sheet, body);
+    redraw(sheet);
+    requestAnimationFrame(() => {
+      if (!sheet.isConnected) return;
+      sizeWidgetSheet(sheet, body);
+      redraw(sheet);
+      rulers.get(key)?.clamp?.();
+    });
+    if (!sheet._inkRo && typeof ResizeObserver === "function") {
+      sheet._inkRo = new ResizeObserver(() => {
+        if (!sheet.isConnected || !body.isConnected) return;
+        sizeWidgetSheet(sheet, body);
+        redraw(sheet);
+        rulers.get(key)?.clamp?.();
+      });
+      sheet._inkRo.observe(body);
+    }
+    return sheet;
+  }
+
+  function detachWidget(body) {
+    if (!body) return;
+    const sheet = body.querySelector(":scope > .sheet-widget");
+    if (!sheet) return;
+    const key = sheet.dataset.key;
+    sheet._inkRo?.disconnect?.();
+    releaseRuler(key);
+    widgetSheets.delete(key);
+    sheet.remove();
+  }
+
   return {
     bind,
+    attachWidget,
+    detachWidget,
+    widgetSheet,
     redraw,
     redrawAll,
     refresh,

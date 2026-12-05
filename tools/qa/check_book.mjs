@@ -352,27 +352,46 @@ try {
   }
 
   /* ---------- graphics ---------- */
+  // Open via panel.js so engine chrome (「全頁顯示」 before Close) is present in shots.
   for (const [qid, info] of Object.entries(solved)) {
     if (!info.graphic) continue;
     const before = errors.length;
     const drawn = await page.evaluate(async (q) => {
-      const { mountGraphic } = await import("/engine/book.js");
-      const host = document.getElementById("graphic-body");
-      document.getElementById("graphic").classList.add("open");
+      const { openGraphicPanel } = await import("/engine/viewer/panel.js");
       try {
-        mountGraphic(q, host);
+        openGraphicPanel(q, `${q}: interactive graphic`);
       } catch (err) {
         return `threw ${err.message}`;
       }
       await new Promise((r) => setTimeout(r, 80));
+      const host = document.getElementById("graphic-body");
       const n = host.querySelectorAll("svg *").length;
-      return n > 3 ? "" : "drew nothing";
+      if (n <= 3) return "drew nothing";
+      const head = document.querySelector("#graphic > header");
+      const fp = head?.querySelector("button[data-act='fullpage-drawer']");
+      const close = document.getElementById("graphic-close");
+      if (!fp) return "missing 全頁顯示 button";
+      if (fp.disabled) return "全頁顯示 button permanently disabled";
+      if (fp.getAttribute("aria-label") !== "全頁顯示") return "全頁顯示 aria-label wrong";
+      if (!fp.querySelector("svg.widget-fp-icon")) return "全頁顯示 icon missing";
+      if (!close) return "graphic-close missing";
+      if (fp.nextElementSibling !== close) return "全頁顯示 not immediately before Close";
+      if (fp.getBoundingClientRect().right > close.getBoundingClientRect().left + 1) return "全頁顯示 visually after Close (flex order?)";
+      return "";
     }, qid);
     if (drawn) fail(`${qid}: graphic ${drawn}`);
     else if (errors.length > before) fail(`${qid}: graphic logged errors`);
     if (shots) { await sleep(320); await (await page.$("#graphic")).screenshot({ path: path.join(outDir, `graphic-${qid}.png`) }); }
   }
-  await page.evaluate(() => document.getElementById("graphic").classList.remove("open"));
+  await page.evaluate(async () => {
+    const { closeAllPaneFullpage } = await import("/engine/viewer/widget-fullpage.js");
+    closeAllPaneFullpage();
+    const drawer = document.getElementById("graphic");
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("drawer-open");
+    document.getElementById("graphic-body")?.replaceChildren();
+  });
 
   /* ---------- input ---------- */
   // Back to a printed page: the screenshots end on the last sheet, which may be a deck (no ink).

@@ -8,6 +8,12 @@ import { mountGraphic, hasGraphic, hasGuide, GUIDE_BY_ID, BOOK_DIR } from "../bo
 const layers = { que: null, ans: null };
 let lastPane = "ans";
 let lastOpened = null;
+let afterMount = null;
+
+/** Hook for the reader to attach widget ink after each pane-fullpage mount. */
+export function setPaneFullpageAfterMount(fn) {
+  afterMount = fn;
+}
 
 /** Maximize / full-pane icon (corners expand). Same glyph in every widget header. */
 export const FULLPAGE_ICON = `<svg class="widget-fp-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3l4.5 4.5M17 3l-4.5 4.5M3 17l4.5-4.5M17 17l-4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
@@ -122,6 +128,8 @@ export function openPaneFullpage(pane, { title, mount }) {
   const body = el.querySelector(".pane-fp-body");
   body.replaceChildren();
   mount(body);
+  const wid = body.dataset.widgetId || body.querySelector(":scope > .sheet-widget")?.dataset.key?.slice(2);
+  if (wid) afterMount?.(body, wid, "pane");
   el.hidden = false;
   el.setAttribute("aria-hidden", "false");
   el.classList.add("open");
@@ -158,7 +166,10 @@ export function openGraphicInPane(id, label, pane) {
   if (!hasGraphic(id)) return false;
   openPaneFullpage(pane || lastPane, {
     title: `${label}: 互動圖（全頁）`,
-    mount: (body) => mountGraphic(id, body),
+    mount: (body) => {
+      mountGraphic(id, body);
+      body.dataset.widgetId = id;
+    },
   });
   return true;
 }
@@ -166,7 +177,10 @@ export function openGraphicInPane(id, label, pane) {
 export function openMediaWidgetFullpage(widgetId, title, pane) {
   openPaneFullpage(pane || lastPane, {
     title: `${title || "互動圖"}（全頁）`,
-    mount: (body) => mountGraphic(widgetId, body),
+    mount: (body) => {
+      mountGraphic(widgetId, body);
+      body.dataset.widgetId = widgetId;
+    },
   });
 }
 
@@ -200,17 +214,25 @@ export function promoteDrawerToFullpage(pane) {
   const title = document.getElementById("graphic-title")?.textContent || "互動圖";
   const srcBody = document.getElementById("graphic-body");
   if (!drawer?.classList.contains("open") || !srcBody) return;
+  const wid = srcBody.dataset.widgetId
+    || srcBody.querySelector(":scope > .sheet-widget")?.dataset.key?.slice(2)
+    || "";
   const kids = [...srcBody.childNodes];
-  openPaneFullpage(pane || lastPane, {
+  const side = pane === "que" || pane === "ans"
+    ? pane
+    : (drawer.dataset.pane === "que" || drawer.dataset.pane === "ans" ? drawer.dataset.pane : lastPane);
+  openPaneFullpage(side, {
     title: `${title}（全頁）`,
     mount: (body) => {
       for (const n of kids) body.append(n);
+      if (wid) body.dataset.widgetId = wid;
     },
   });
   drawer.classList.remove("open");
   drawer.setAttribute("aria-hidden", "true");
   document.body.classList.remove("drawer-open");
   srcBody.replaceChildren();
+  delete srcBody.dataset.widgetId;
 }
 
 export function getLastPane() {

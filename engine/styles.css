@@ -277,9 +277,47 @@ body.ink-draw .ans-play,
 body.ink-draw .ans-graphic,
 body.ink-draw .que-tools,
 body.ink-draw .que-tools *,
-body.ink-draw .widget-fp-btn,
-body.ink-draw .pane-fp,
-body.ink-draw .pane-fp * {
+body.ink-draw .widget-fp-btn {
+  pointer-events: auto !important;
+}
+
+/* While drawing, widget figure content passes events through to `.sheet-widget`
+   underneath; header / sliders / buttons stay clickable. */
+body.ink-draw .drawer-body > :not(.sheet-widget),
+body.ink-draw .pane-fp-body > :not(.sheet-widget) {
+  pointer-events: none !important;
+}
+body.ink-draw .drawer > header,
+body.ink-draw .drawer > header *,
+body.ink-draw .pane-fp-head,
+body.ink-draw .pane-fp-head *,
+body.ink-draw .drawer-body button,
+body.ink-draw .drawer-body input,
+body.ink-draw .drawer-body select,
+body.ink-draw .drawer-body textarea,
+body.ink-draw .drawer-body .g-slider,
+body.ink-draw .drawer-body .g-slider *,
+body.ink-draw .drawer-body .g-btns,
+body.ink-draw .drawer-body .g-btns *,
+body.ink-draw .drawer-body .g-tabs,
+body.ink-draw .drawer-body .g-tabs *,
+body.ink-draw .drawer-body .g-play,
+body.ink-draw .drawer-body .widget-fp-btn,
+body.ink-draw .pane-fp-body button,
+body.ink-draw .pane-fp-body input,
+body.ink-draw .pane-fp-body select,
+body.ink-draw .pane-fp-body textarea,
+body.ink-draw .pane-fp-body .g-slider,
+body.ink-draw .pane-fp-body .g-slider *,
+body.ink-draw .pane-fp-body .g-btns,
+body.ink-draw .pane-fp-body .g-btns *,
+body.ink-draw .pane-fp-body .g-tabs,
+body.ink-draw .pane-fp-body .g-tabs *,
+body.ink-draw .pane-fp-body .g-play,
+body.ink-draw .pane-fp-body .widget-fp-btn,
+body.ink-draw .pane-fp-exit,
+body.ink-draw .ink-ruler-grip,
+body.ink-draw .ink-ruler-knob {
   pointer-events: auto !important;
 }
 
@@ -625,6 +663,76 @@ body:not([data-mode="read"]) .ln.hid.next::after { content: "▸"; }
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: 0 10px 28px rgba(40, 32, 16, 0.18);
+  transition: box-shadow 0.15s ease;
+}
+/* Free-drag placement: left/top set in JS; keep dock-* only for row/column chrome. */
+.toolbar.toolbar-placed {
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  max-height: none;
+}
+.toolbar.toolbar-dragging {
+  box-shadow: 0 18px 40px rgba(40, 32, 16, 0.34), 0 4px 12px rgba(40, 32, 16, 0.2);
+  z-index: 40;
+}
+/* Left-edge (or top-edge when vertical) grab handle — mock 「按下拖动元素」. */
+.toolbar-grip {
+  flex: none;
+  align-self: stretch;
+  width: 18px;
+  min-width: 18px;
+  margin: -2px 0 -2px -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px 8px 8px 14px;
+  background: #ebe6f4;
+  color: #7a7390;
+  cursor: grab;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.toolbar-grip:hover { background: #e2dcf0; }
+.toolbar-grip:active,
+.toolbar-grip.is-dragging {
+  cursor: grabbing;
+  background: #d4cce8;
+  color: #5a5470;
+}
+.toolbar-grip-dots {
+  display: grid;
+  grid-template-columns: 3px 3px;
+  grid-template-rows: repeat(3, 3px);
+  gap: 3px;
+  width: 9px;
+  height: 15px;
+}
+.toolbar-grip-dots::before {
+  content: "";
+  width: 3px; height: 3px; border-radius: 50%; background: currentColor;
+  box-shadow:
+    6px 0 0 currentColor,
+    0 6px 0 currentColor,
+    6px 6px 0 currentColor,
+    0 12px 0 currentColor,
+    6px 12px 0 currentColor;
+}
+.dock-left .toolbar-grip,
+.dock-right .toolbar-grip {
+  width: auto;
+  min-width: 0;
+  height: 18px;
+  min-height: 18px;
+  align-self: stretch;
+  margin: -2px -2px 0 -2px;
+  border-radius: 14px 14px 8px 8px;
+}
+.dock-left .toolbar-grip-dots,
+.dock-right .toolbar-grip-dots {
+  transform: rotate(90deg);
 }
 .toolbar.dock-right { right: 10px; top: calc(var(--top) + 10px); flex-direction: column; max-height: calc(100% - var(--top) - 20px); overflow-y: auto; width: 66px; }
 .toolbar.dock-left { left: 10px; top: calc(var(--top) + 10px); flex-direction: column; max-height: calc(100% - var(--top) - 20px); overflow-y: auto; width: 66px; }
@@ -671,7 +779,7 @@ body:not([data-mode="read"]) .ln.hid.next::after { content: "▸"; }
 #tools-collapse svg { transition: transform 0.2s ease; }
 .dock-left #tools-collapse svg { transform: rotate(180deg); }
 .dock-bottom #tools-collapse svg { transform: rotate(90deg); }
-body.tools-collapsed .toolbar > :not(#tools-collapse):not([data-tool].on) { display: none; }
+body.tools-collapsed .toolbar > :not(#tools-collapse):not([data-tool].on):not(#toolbar-grip) { display: none; }
 body.tools-collapsed .toolbar.dock-right #tools-collapse svg { transform: rotate(180deg); }
 body.tools-collapsed .toolbar.dock-left #tools-collapse svg { transform: none; }
 body.tools-collapsed .toolbar.dock-bottom #tools-collapse svg { transform: rotate(-90deg); }
@@ -740,6 +848,31 @@ body.tools-collapsed #tools-collapse { opacity: 1; }
   transition: transform 0.25s ease;
 }
 .drawer.open { transform: none; }
+
+/* EBO-8: default (non-fullpage) open stays inside the originating study pane.
+   #graphic is reparented under #viewport-que / #viewport (both position:relative;
+   overflow:hidden). Absolute box + width ≤ pane keeps left-origin panels left and
+   right-origin panels right. 「全頁顯示」 still expands via .pane-fp. */
+.pane > .drawer.drawer-in-pane {
+  position: absolute;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(680px, 100%);
+  max-width: 100%;
+  box-shadow: 8px 0 24px rgba(40, 32, 16, 0.18);
+  /* Snap into the pane — sliding from -104% would briefly paint into the other page. */
+  transition: none;
+  transform: none;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pane > .drawer.drawer-in-pane.open {
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
 .drawer header {
   display: flex;
   justify-content: space-between;
@@ -752,7 +885,26 @@ body.tools-collapsed #tools-collapse { opacity: 1; }
 .drawer header button { background: #f2f4f9; }
 .drawer header strong { font-size: var(--fs-lg); }
 .drawer .katex { font-size: 1.1em; }
-.drawer-body { flex: 1; overflow: auto; padding: 12px 16px 28px; -webkit-user-select: none; user-select: none; touch-action: pan-y; }
+.drawer-body { flex: 1; overflow: auto; padding: 12px 16px 28px; -webkit-user-select: none; user-select: none; touch-action: pan-y; position: relative; }
+.drawer-body > :not(.sheet-widget),
+.pane-fp-body > :not(.sheet-widget) { position: relative; z-index: 1; }
+/* Ink host under the mounted graphic; canvases stay pointer-events:none (see .sheet canvas). */
+/* Above the mounted graphic (like print-page ink canvases) so strokes are visible;
+   pointer-events:none so Close / sliders keep receiving taps; ink listens on #graphic. */
+.sheet.sheet-widget {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.sheet.sheet-widget canvas { z-index: 20; pointer-events: none; }
 
 /* ---------- solution guide dialog ---------- */
 
@@ -1017,6 +1169,29 @@ body.present .toolbar.dock-bottom { bottom: calc(76px + env(safe-area-inset-bott
     transform: translateY(104%);
   }
   .drawer.open { transform: none; }
+  /* Pane-scoped drawer: bottom-sheet within the pane; snap (no slide into the other page). */
+  .pane > .drawer.drawer-in-pane {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    transition: none;
+    transform: none;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .pane > .drawer.drawer-in-pane.open {
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
   /* flex-basis auto, so the body takes its content's height and only scrolls once the 92% cap hits. */
   .drawer-body { flex: 1 1 auto; min-height: 0; }
   .g-lab { min-width: 80px; }
@@ -1272,6 +1447,12 @@ body.embed-open { overflow: hidden; }
 
 /* ---- the straight edge (maths reader) ---------------------------------- */
 .ink-ruler { position: absolute; z-index: 6; pointer-events: none; }
+/* Widget host is pointer-events:none; grips must still receive drags above the figure. */
+.sheet-widget > .ink-ruler { z-index: 30; }
+.sheet-widget .ink-ruler-grip,
+.sheet-widget .ink-ruler-knob {
+  pointer-events: auto;
+}
 .ink-ruler-body {
   position: absolute; inset: 0;
   background: rgba(255, 255, 255, 0.42);
@@ -1370,8 +1551,14 @@ body.embed-open { overflow: hidden; }
   height: 18px;
 }
 .widget-fp-btn--inwidget {
-  /* Unified top-right of widget header, before Close / 退出 */
+  /* Unified top-right of widget header, immediately before Close / 退出 */
   order: 10;
+}
+/* Close must sort after the fullpage icon (both share the header flex row). */
+.drawer header #graphic-close,
+.gd-card header [data-gd="close"],
+.embed-card header .embed-close {
+  order: 11;
 }
 .drawer header,
 .gd-card header,

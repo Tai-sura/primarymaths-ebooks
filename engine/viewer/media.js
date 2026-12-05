@@ -62,7 +62,7 @@ export function addMedia(pageNo, overlay) {
       gb.addEventListener("click", (event) => {
         const pane = paneOf(event.target);
         if (pane) setLastPane(pane);
-        openGraphicPanel(item.widget, what);
+        openGraphicPanel(item.widget, what, pane || undefined);
       });
       box.append(gb);
     }
