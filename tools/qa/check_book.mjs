@@ -321,24 +321,31 @@ try {
   }
 
   if (shots) {
-    // Tall enough for a whole fit-width sheet; the reader pans with a transform, so jump by #hash.
-    await page.setViewport({ width: 1180, height: 1800, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-    await sleep(400);
-    const keys = await page.evaluate(() => [...document.querySelectorAll(".sheet")].map((s) => s.dataset.key));
+    // Opened-up pages (region.space) can exceed 1800 CSS px. Grow the viewport
+    // BEFORE re-laying out answers; changing height after show-all without a
+    // relayout left Q40/Q21 last lines half-clipped in the sheet bitmap even
+    // though the DOM nodes existed. captureBeyondViewport alone is not enough
+    // when the world is CSS-transformed and the sheet straddles the old viewport.
+    await page.setViewport({ width: 1180, height: 2800, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    await sleep(500);
+    await page.tap("#show-all");
+    await sleep(800);
+    const keys = await page.evaluate(() => [...document.querySelectorAll("#world .sheet")].map((s) => s.dataset.key));
     for (const [i, key] of keys.entries()) {
       await page.evaluate((k) => { location.hash = k; }, key);
-      const rectOf = () => page.evaluate((k) => {
-        const r = document.querySelector(`.sheet[data-key="${k}"]`).getBoundingClientRect();
-        return { x: Math.max(0, r.left), y: Math.max(0, r.top), width: Math.min(r.width, innerWidth), height: Math.min(r.height, innerHeight - Math.max(0, r.top)) };
-      }, key);
-      let clip = await rectOf();
+      let top = null;
       for (let tries = 0; tries < 20; tries++) {
         await sleep(120);
-        const next = await rectOf();
-        if (Math.abs(next.y - clip.y) < 0.5) break;
-        clip = next;
+        const y = await page.evaluate((k) => document.querySelector(`#world .sheet[data-key="${k}"]`)?.getBoundingClientRect().top ?? null, key);
+        if (top != null && Math.abs(y - top) < 0.5) break;
+        top = y;
       }
-      await page.screenshot({ path: path.join(outDir, `sheet-${String(i + 1).padStart(2, "0")}-${key}.png`), clip });
+      const el = await page.$(`#world .sheet[data-key="${key}"]`);
+      if (!el) throw new Error(`sheet ${key} missing for screenshot`);
+      await el.screenshot({
+        path: path.join(outDir, `sheet-${String(i + 1).padStart(2, "0")}-${key}.png`),
+        captureBeyondViewport: true,
+      });
     }
     await page.setViewport({ width: 1180, height: 820, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await sleep(400);
@@ -369,7 +376,7 @@ try {
 
   /* ---------- input ---------- */
   // Back to a printed page: the screenshots end on the last sheet, which may be a deck (no ink).
-  await page.evaluate(() => { location.hash = document.querySelector(".sheet:not([data-no-ink])").dataset.key; });
+  await page.evaluate(() => { location.hash = document.querySelector("#world .sheet:not([data-no-ink])").dataset.key; });
   await sleep(400);
   await page.tap("#hide-all");
   const cdp = await page.createCDPSession();
@@ -450,7 +457,7 @@ try {
   for (const item of book.endPages || []) {
     const key = `end-${item.key}`;
     const img = await page.evaluate((k) => {
-      const sheet = document.querySelector(`.sheet[data-key="${k}"]`);
+      const sheet = document.querySelector(`#world .sheet[data-key="${k}"]`);
       return sheet ? sheet.querySelector("img.bg")?.naturalWidth ?? -1 : null;
     }, key);
     if (img === null) {
@@ -476,7 +483,7 @@ try {
     const snap = async (name) => {
       if (!shots) return;
       const clip = await page.evaluate((k) => {
-        const r = document.querySelector(`.sheet[data-key="${k}"]`).getBoundingClientRect();
+        const r = document.querySelector(`#world .sheet[data-key="${k}"]`).getBoundingClientRect();
         return { x: Math.max(0, r.left), y: Math.max(0, r.top), width: r.width, height: Math.min(r.height, innerHeight - Math.max(0, r.top)) };
       }, key);
       await page.screenshot({ path: path.join(outDir, `${key}-${name}.png`), clip });

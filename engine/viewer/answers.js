@@ -894,6 +894,110 @@ let openCard = null;
 let revealNow = null;
 
 /** `fn(id, steps)` reveals steps in the reader's own state, so a card and the page agree. */
+
+/**
+ * Student (QUE) pane tools only: interactive graphics, guides, and page chips.
+ * Never mounts answer text, stamps, step controls, Show-answer chips, or Play-to-reveal.
+ */
+function queToolHTML(id, { graphic = true, guide = true } = {}) {
+  return `${graphic && canGraphic(id) ? graphicButton(id) : ""}${guide && hasGuide(id) ? guideButton(id) : ""}`;
+}
+
+function appendQueChip(overlay, x, y, html, extraClass = "") {
+  if (!html) return;
+  const chip = document.createElement("div");
+  chip.className = `ctl printed que-tools${extraClass ? ` ${extraClass}` : ""}`;
+  Object.assign(chip.style, { left: `${x}px`, top: `${y}px` });
+  chip.innerHTML = html;
+  overlay.append(chip);
+}
+
+export function buildQueTools(page, overlay) {
+  for (const q of page.questions) {
+    const sol = SOLUTION_BY_ID[q.id];
+    if (!sol) continue;
+    const [x0, y0, x1, y1] = q.region;
+
+    if (sol.printed) {
+      if (!canGraphic(q.id) && !hasGuide(q.id)) continue;
+      const [cx, cy] = sol.ctlAt;
+      appendQueChip(overlay, cx, cy, queToolHTML(q.id));
+      continue;
+    }
+
+    // Same amber page chip the answer pane puts at graphicAt (not inside the step strip).
+    if (BOOK.pageGraphics && canGraphic(q.id) && q.graphicAt) {
+      appendQueChip(overlay, q.graphicAt[0], q.graphicAt[1], queToolHTML(q.id, { guide: false }));
+    }
+
+    if (BLANK_IDS.has(q.id) && (sol.blank || sol.blanks)) {
+      // No blank answer text / ans-play. Keep a graphic chip if one was measured.
+      if (canGraphic(q.id)) {
+        const ga = q.graphicAt || (q.playAt ? [Math.max(2, q.playAt[0] - 28), q.playAt[1]] : null);
+        if (ga) appendQueChip(overlay, ga[0], ga[1], queToolHTML(q.id, { guide: false }));
+      }
+      if (hasGuide(q.id) && !q.graphicAt) {
+        const at = q.playAt || [x1 - 24, y0];
+        appendQueChip(overlay, at[0], at[1], queToolHTML(q.id, { graphic: false }));
+      }
+      continue;
+    }
+
+    if (q.stamps?.length) {
+      // Stamp reveal Play is an answer button — omit it. Keep the graphic button.
+      if (canGraphic(q.id)) {
+        const at = q.playAt || (q.cardAt ? [Math.max(60, q.cardAt[0] - 24), q.cardAt[1]] : [522, y0 + 1]);
+        const [pw, ph] = q.playSize || [24, 22];
+        const ga = q.graphicAt || [Math.max(2, at[0] - pw - 4), at[1]];
+        const g = document.createElement("button");
+        g.type = "button";
+        g.className = "ans-play ans-graphic que-tools";
+        g.dataset.act = "graphic";
+        g.dataset.q = q.id;
+        g.title = "Open the interactive picture";
+        g.setAttribute("aria-label", `Open the interactive picture for question ${q.label || q.id}`);
+        g.innerHTML = `<svg viewBox="0 0 20 20"><path d="M3 16h14M5 13l4-5 3 3 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        Object.assign(g.style, {
+          left: `${ga[0]}px`,
+          top: `${ga[1]}px`,
+          width: `${pw}px`,
+          height: `${ph}px`,
+          borderRadius: `${Math.max(3, Math.round((ph * 6) / 22))}px`,
+        });
+        overlay.append(g);
+      }
+      if (hasGuide(q.id)) {
+        const at = q.playAt || [x1 - 24, y0];
+        appendQueChip(overlay, at[0], at[1], queToolHTML(q.id, { graphic: false }));
+      }
+      continue;
+    }
+
+    // Inline / card worked solutions: graphic + guide only, never next/all/back/reset or chips.
+    const html = queToolHTML(q.id, {
+      graphic: canGraphic(q.id) && !(BOOK.pageGraphics && q.graphicAt),
+      guide: hasGuide(q.id),
+    });
+    if (!html) continue;
+    let x;
+    let y;
+    if (isCard(q)) {
+      x = (q.cardAt && q.cardAt[0]) || 5;
+      y = Math.max(2, q.cardAt ? q.cardAt[1] : (q.anchor ? q.anchor[0] : y0) - 4);
+    } else if (q.ctlAt) {
+      x = q.ctlAt[0];
+      y = q.ctlAt[1] != null ? q.ctlAt[1] : y0;
+    } else if (sol.ctlAt) {
+      x = sol.ctlAt[0];
+      y = sol.ctlAt[1] != null ? sol.ctlAt[1] : y0;
+    } else {
+      x = Math.min(PAGE_W - 36, x1 + 4);
+      y = y0;
+    }
+    appendQueChip(overlay, x, y, html);
+  }
+}
+
 export function onAnswerOpen(fn) {
   revealNow = fn;
 }

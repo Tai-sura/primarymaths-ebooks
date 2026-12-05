@@ -1,4 +1,5 @@
 import { BOOK_DIR, GUIDE_BY_ID } from "../book.js";
+import { openGuideInPane, getLastPane, FULLPAGE_ICON } from "./widget-fullpage.js";
 
 /**
  * Solution guides: the question's figure animated step by step, following the
@@ -15,6 +16,8 @@ export function guideButton(id) {
 }
 
 let modal = null;
+let currentGuideId = null;
+let currentGuideLabel = "";
 let trigger = null;
 let frame = 0;
 
@@ -75,6 +78,7 @@ function build() {
     <div class="gd-card" role="dialog" aria-modal="true" aria-labelledby="gd-title">
       <header>
         <strong id="gd-title"></strong>
+        <button type="button" class="widget-fp-btn widget-fp-btn--inwidget" data-gd="fullpage" title="全頁顯示" aria-label="全頁顯示"></button>
         <button type="button" data-gd="replay" title="Play from the start">Replay ↻</button>
         <button type="button" data-gd="close" title="Close (Esc)">Close ✕</button>
       </header>
@@ -86,6 +90,8 @@ function build() {
       </div>
     </div>`;
   document.body.append(modal);
+  const fpBtn = modal.querySelector('[data-gd="fullpage"]');
+  if (fpBtn) fpBtn.innerHTML = FULLPAGE_ICON;
   const v = $("video");
   v.setAttribute("playsinline", "");
   v.addEventListener("loadedmetadata", () => {
@@ -100,6 +106,12 @@ function build() {
   modal.addEventListener("click", (event) => {
     const act = event.target.closest("[data-gd]")?.dataset.gd;
     if (act === "close" || event.target === modal) closeGuide();
+    else if (act === "fullpage") {
+      const id = currentGuideId;
+      const label = currentGuideLabel || id;
+      closeGuide();
+      if (id) openGuideInPane(id, label, getLastPane());
+    }
     else if (act === "replay") replay();
     else if (act === "play" || event.target === v) toggle();
   });
@@ -131,6 +143,8 @@ export function openGuide(id, label) {
   if (!guide) return;
   if (!modal) build();
   trigger = document.activeElement;
+  currentGuideId = id;
+  currentGuideLabel = label;
   $("#gd-title").textContent = `${label}: solution guide`;
   const v = $("video");
   v.setAttribute("aria-label", `Animated solution guide for ${label}`);

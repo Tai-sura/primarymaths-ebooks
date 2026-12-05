@@ -10,7 +10,17 @@ import { openGuide } from "./guide.js";
 import { addInfographics } from "../infographic/infographic.js";
 import { addEmbeds, hasEmbed, openEmbedForQ } from "./embed.js";
 import { openGraphicPanel } from "./panel.js";
+import {
+  rememberPaneFromEvent,
+  openGraphicInPane,
+  openGuideInPane,
+  openEmbedInPane,
+  setLastPane,
+  getLastPane,
+} from "./widget-fullpage.js";
 import { END_PAGES, mountEndPage } from "./endpages.js";
+import { createQuePane } from "./que-pane.js";
+import { bindSplitResize } from "./split-resize.js";
 
 const PAGE_W = 595.32;
 const PAGE_H = 841.92;
@@ -20,8 +30,14 @@ const UI_SELECTOR = "button, input, select, textarea, a, label, .ctl, .qa-bar, .
 
 const world = document.getElementById("world");
 const viewport = document.getElementById("viewport");
+const worldQue = document.getElementById("world-que");
+const viewportQue = document.getElementById("viewport-que");
+const workspace = document.getElementById("workspace");
 const toolbar = document.getElementById("toolbar");
 const ink = createInk({ dbName: `${STORAGE}-ebook` });
+const queInk = createInk({ dbName: `${STORAGE}-ebook-que` });
+let activeInk = ink;
+const MODE_KEY = "primarymaths.split.mode";
 
 const state = {
   scale: 1,
@@ -33,7 +49,17 @@ const state = {
   layout: null,
   currentKey: "p1",
   worldH: PAGE_H,
+  splitMode: "both",
 };
+
+const quePane = createQuePane({
+  viewport: viewportQue,
+  world: worldQue,
+  ink: queInk,
+  onActivate: () => { activeInk = queInk; },
+});
+ink.setActivate(() => { activeInk = ink; });
+queInk.setActivate(() => { activeInk = queInk; });
 
 let lastPointer = "mouse";
 let suppressClickUntil = 0;
@@ -51,6 +77,7 @@ function loadUI() {
   document.body.classList.toggle("no-hints", !state.hints);
   if (typeof BOOK !== "undefined" && BOOK.plainAnswers) document.body.classList.add("plain-answers");
   if (!ink.getTool().type || ink.getTool().type === "hand") ink.setTool({ type: "read" });
+  queInk.setTool(ink.getTool());
 }
 
 function saveUI() {
@@ -167,7 +194,52 @@ function setHints(on) {
   saveUI();
 }
 
-function act(name, id) {
+function syncQueToCurrent() {
+  if (!quePane || state.splitMode === "ans") return;
+  quePane.syncToKey(state.currentKey);
+}
+
+function setSplitMode(mode, { persist = true, fit = true } = {}) {
+  const next = mode === "que" || mode === "ans" ? mode : "both";
+  state.splitMode = next;
+  workspace.dataset.mode = next;
+  for (const btn of document.querySelectorAll("[data-split]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.split === next));
+  }
+  const ansOnlyControls = ["show-all", "hide-all", "size-down", "size-reset", "size-up"];
+  for (const id of ansOnlyControls) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (!el.dataset.homeTitle) el.dataset.homeTitle = el.title;
+    const disable = next === "que";
+    el.disabled = disable;
+    el.title = disable
+      ? (id.startsWith("size") ? "Answer text size (switch to Answer or Both)" : "Answers are on the right pane (switch to Answer or Both)")
+      : el.dataset.homeTitle;
+  }
+  if (persist) {
+    try { localStorage.setItem(MODE_KEY, next); } catch { /* private mode */ }
+  }
+  if (fit) {
+    requestAnimationFrame(() => {
+      if (next !== "que") fitWidth();
+      if (next !== "ans") quePane.fitWidth();
+      syncQueToCurrent();
+    });
+  }
+}
+
+function loadSplitMode() {
+  let mode = "both";
+  try {
+    const saved = localStorage.getItem(MODE_KEY);
+    if (saved === "que" || saved === "ans" || saved === "both") mode = saved;
+  } catch { /* private mode */ }
+  setSplitMode(mode, { persist: false, fit: false });
+}
+
+function act(name, id, pane) {
+  if (pane === "que" || pane === "ans") setLastPane(pane);
   if (name === "next") setReveal(id, revealed(id) + 1);
   else if (name === "back") setReveal(id, revealed(id) - 1);
   else if (name === "all") setReveal(id, totalSteps(id));
@@ -175,6 +247,22 @@ function act(name, id) {
   else if (name === "stamp") setReveal(id, revealed(id) > 0 ? 0 : totalSteps(id));
   else if (name === "graphic") openGraphic(id);
   else if (name === "guide") openGuide(id, questionLabel(id));
+  else if (name === "fullpage") openWidgetFullpage(id, pane || getLastPane());
+}
+
+function openWidgetFullpage(id, pane) {
+  const label = questionLabel(id) || id;
+  const side = pane === "que" || pane === "ans" ? pane : getLastPane();
+  // Prefer interactive graphic / explainer; fall back to guide.
+  if (hasEmbed(id)) {
+    const item = (BOOK.embeds || []).find((e) => e.q === id);
+    if (item) {
+      openEmbedInPane(item.src, item.title, item.sub, side);
+      return;
+    }
+  }
+  if (openGraphicInPane(id, label, side)) return;
+  if (openGuideInPane(id, label, side)) return;
 }
 
 /* ---------- sheets ---------- */
@@ -324,14 +412,36 @@ function placeChrome() {
 
 function fitWidth() {
   placeChrome();
-  const keyTop = currentSheet();
-  const avail = viewport.clientWidth - reservedLeft() - reservedRight();
-  const before = keyTop ? (parseFloat(keyTop.style.top) || 0) : 0;
-  const offset = keyTop ? (-state.ty / state.scale) - before : 0;
-  state.scale = Math.min(1.8, Math.max(0.3, avail / PAGE_W));
-  state.tx = reservedLeft() + (avail - PAGE_W * state.scale) / 2;
-  state.ty = reservedTop() - (before + Math.max(0, offset)) * state.scale;
-  applyTransform();
+  if (state.splitMode !== "que" && viewport.clientWidth >= 8) {
+    const keyTop = currentSheet();
+    const avail = viewport.clientWidth - reservedLeft() - reservedRight();
+    const before = keyTop ? (parseFloat(keyTop.style.top) || 0) : 0;
+    const offset = keyTop ? (-state.ty / state.scale) - before : 0;
+    state.scale = Math.min(1.8, Math.max(0.3, avail / PAGE_W));
+    state.tx = reservedLeft() + (avail - PAGE_W * state.scale) / 2;
+    state.ty = reservedTop() - (before + Math.max(0, offset)) * state.scale;
+    applyTransform();
+  }
+  if (state.splitMode !== "ans") quePane.fitWidth();
+}
+
+/** After a splitter ratio change: fit page width to each pane but keep the same page under the centre (no jump home). */
+function refitPanesPreserveView() {
+  placeChrome();
+  if (state.splitMode !== "que" && viewport.clientWidth >= 8) {
+    const cx = viewport.clientWidth / 2;
+    const cy = viewport.clientHeight / 2;
+    const worldX = (cx - state.tx) / state.scale;
+    const worldY = (cy - state.ty) / state.scale;
+    const avail = viewport.clientWidth - reservedLeft() - reservedRight();
+    if (avail >= 40) {
+      state.scale = Math.min(1.8, Math.max(0.3, avail / PAGE_W));
+      state.tx = cx - worldX * state.scale;
+      state.ty = cy - worldY * state.scale;
+      applyTransform();
+    }
+  }
+  if (state.splitMode !== "ans") quePane.refitPreserveView();
 }
 
 function zoomAt(cx, cy, factor) {
@@ -364,6 +474,7 @@ function updateIndicator() {
   if (state.currentKey !== best.dataset.key) {
     state.currentKey = best.dataset.key;
     document.querySelectorAll(".thumb").forEach((t) => t.classList.toggle("on", t.dataset.key === state.currentKey));
+    syncQueToCurrent();
   }
 }
 
@@ -379,6 +490,11 @@ function scrollToY(y) {
 
 function scrollToSheet(sheet) {
   scrollToY(parseFloat(sheet.style.top) || 0);
+  if (sheet?.dataset?.key) {
+    state.currentKey = sheet.dataset.key;
+    document.querySelectorAll(".thumb").forEach((t) => t.classList.toggle("on", t.dataset.key === state.currentKey));
+    syncQueToCurrent();
+  }
 }
 
 function scrollToQuestion(id) {
@@ -387,6 +503,10 @@ function scrollToQuestion(id) {
   const sheet = node.closest(".sheet");
   const y = (parseFloat(sheet.style.top) || 0) + (parseFloat(node.style.top) || 0) - 110;
   scrollToY(Math.max(0, y));
+  if (sheet?.dataset?.key) {
+    state.currentKey = sheet.dataset.key;
+    syncQueToCurrent();
+  }
   node.classList.add("flash");
   setTimeout(() => node.classList.remove("flash"), 1200);
 }
@@ -450,6 +570,9 @@ function setPresent(on) {
   bar.hidden = !on;
   document.getElementById("sidebar").classList.remove("open");
   document.getElementById("more").open = false;
+  // Presentation uses the answer stage full-bleed.
+  if (on) workspace.dataset.mode = "ans";
+  else workspace.dataset.mode = state.splitMode;
   const root = document.documentElement;
   if (on) {
     const sheet = currentSheet();
@@ -511,8 +634,8 @@ function bindPresenter() {
 }
 
 function replayCurrent() {
-  const key = currentSheet()?.dataset.key;
-  if (!key || !ink.replayPage(key)) toast("No ink on this page to replay yet");
+  const key = activeInk === queInk ? quePane.currentKey : currentSheet()?.dataset.key;
+  if (!key || !activeInk.replayPage(key)) toast("No ink on this page to replay yet");
   else toast("Replaying the ink on this page… tap anywhere to stop");
 }
 
@@ -564,20 +687,30 @@ function toast(text) {
 
 function setTool(type, quiet = false) {
   ink.setTool({ type });
-  if (type !== "lasso") ink.clearSelection();
+  queInk.setTool({ type });
+  if (type !== "lasso") {
+    ink.clearSelection();
+    queInk.clearSelection();
+  }
   toolbar.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === type));
   toolbar.querySelectorAll(".opts").forEach((o) => {
     o.hidden = o.dataset.for !== type;
   });
   if (type === "pen" || type === "highlighter") {
     const color = ink.getTool()[`${type}Color`];
-    if (color) ink.setTool({ color });
+    if (color) {
+      ink.setTool({ color });
+      queInk.setTool({ color });
+    }
     const opts = toolbar.querySelector(`.opts[data-for="${type}"]`);
     const on = opts.querySelector(`[data-color="${ink.getTool().color}"]`) || opts.querySelector("[data-color]");
     opts.querySelectorAll("[data-color]").forEach((b) => b.classList.toggle("on", b === on));
     ink.setTool({ color: on.dataset.color });
+    queInk.setTool({ color: on.dataset.color });
   }
   document.body.dataset.mode = type;
+  const drawing = type !== "read" && type !== "hand";
+  document.body.classList.toggle("ink-draw", drawing);
   if (!quiet) toast(MODE_TEXT[type] || "");
   saveUI();
 }
@@ -606,6 +739,7 @@ function bindToolbar() {
     if (color) {
       const type = ink.getTool().type;
       ink.setTool({ color: color.dataset.color, [`${type}Color`]: color.dataset.color });
+      queInk.setTool({ color: color.dataset.color, [`${type}Color`]: color.dataset.color });
       color.parentElement.querySelectorAll("[data-color]").forEach((b) => b.classList.toggle("on", b === color));
       saveUI();
       return;
@@ -614,6 +748,7 @@ function bindToolbar() {
     if (snap) {
       const key = snap.dataset.snap;
       ink.setTool({ [key]: ink.getTool()[key] === false });
+      queInk.setTool({ [key]: ink.getTool()[key] });
       syncSnapToggles();
       saveUI();
       toast(`${snap.textContent.trim()}: ${ink.getTool()[key] ? "on" : "off"}`);
@@ -623,6 +758,7 @@ function bindToolbar() {
     if (flag) {
       const key = flag.dataset.flag;
       ink.setTool({ [key]: ink.getTool()[key] !== true });
+      queInk.setTool({ [key]: ink.getTool()[key] });
       syncSnapToggles();
       saveUI();
       toast(`${flag.textContent.trim()}: ${ink.getTool()[key] ? "on" : "off"}`);
@@ -631,6 +767,7 @@ function bindToolbar() {
     const size = event.target.closest("[data-size]");
     if (size) {
       ink.setTool({ size: Number(size.dataset.size) });
+      queInk.setTool({ size: Number(size.dataset.size) });
       toolbar.querySelectorAll("[data-size]").forEach((b) => b.classList.toggle("on", b === size));
       saveUI();
       return;
@@ -647,16 +784,20 @@ function bindToolbar() {
   document.addEventListener("click", (event) => {
     const chip = event.target.closest("[data-ruler]");
     if (!chip) return;
-    const on = ink.toggleRuler(currentSheet());
+    const sheet = activeInk === queInk
+      ? quePane.sheets().find((s) => s.dataset.key === quePane.currentKey)
+      : currentSheet();
+    const on = activeInk.toggleRuler(sheet);
     document.querySelectorAll("[data-ruler]").forEach((b) => b.classList.toggle("on", on));
   });
-  document.getElementById("undo").onclick = () => ink.undo();
-  document.getElementById("redo").onclick = () => ink.redo();
-  document.getElementById("delete-selection").onclick = () => ink.deleteSelection();
+  document.getElementById("undo").onclick = () => activeInk.undo();
+  document.getElementById("redo").onclick = () => activeInk.redo();
+  document.getElementById("delete-selection").onclick = () => activeInk.deleteSelection();
   const clear = document.getElementById("clear-page");
   clear.onclick = () => {
     if (clear.dataset.armed === "1") {
-      ink.clearPage(currentSheet().dataset.key);
+      const key = activeInk === queInk ? quePane.currentKey : currentSheet().dataset.key;
+      activeInk.clearPage(key);
       clear.dataset.armed = "";
       clear.classList.remove("armed");
     } else {
@@ -692,13 +833,13 @@ const MARK_COLORS = ["#ffe14a", "#ff8ad4", "#8ee08a", "#8eb4f0", "#ffb066", "#c9
 const selMenu = document.getElementById("sel-menu");
 let selKinds = "";
 
-function placeSelMenu(detail = { count: ink.selectionCount() }) {
-  const rect = ink.selectionRect();
+function placeSelMenu(detail = { count: activeInk.selectionCount() }) {
+  const rect = activeInk.selectionRect();
   if (!detail.count || detail.moving || !rect) {
     selMenu.hidden = true;
     return;
   }
-  const kinds = ink.selectionTools().map((t) => (t === "highlighter" ? "highlighter" : "pen"));
+  const kinds = activeInk.selectionTools().map((t) => (t === "highlighter" ? "highlighter" : "pen"));
   const key = [...new Set(kinds)].sort().join(",");
   if (key !== selKinds) {
     selKinds = key;
@@ -732,16 +873,16 @@ function bindSelMenu() {
   selMenu.addEventListener("click", (event) => {
     const swatch = event.target.closest("[data-sel-color]");
     if (swatch) {
-      ink.recolorSelection(swatch.dataset.selColor, swatch.dataset.kind);
+      activeInk.recolorSelection(swatch.dataset.selColor, swatch.dataset.kind);
       return;
     }
     const action = event.target.closest("[data-sel]")?.dataset.sel;
-    if (action === "thin") ink.thickenSelection(1 / 1.3);
-    else if (action === "thick") ink.thickenSelection(1.3);
-    else if (action === "shape" && !ink.shapeSelection()) toast("Nothing to tidy: draw a rough line, triangle, box or circle first");
-    else if (action === "copy") ink.duplicateSelection();
-    else if (action === "delete") ink.deleteSelection();
-    else if (action === "done") ink.clearSelection();
+    if (action === "thin") activeInk.thickenSelection(1 / 1.3);
+    else if (action === "thick") activeInk.thickenSelection(1.3);
+    else if (action === "shape" && !activeInk.shapeSelection()) toast("Nothing to tidy: draw a rough line, triangle, box or circle first");
+    else if (action === "copy") activeInk.duplicateSelection();
+    else if (action === "delete") activeInk.deleteSelection();
+    else if (action === "done") activeInk.clearSelection();
   });
 }
 
@@ -808,7 +949,7 @@ function bindViewport() {
     fingers = null;
     if (moved || max < 2 || performance.now() - start > 450) return;
     suppressClickUntil = performance.now() + 400;
-    const done = max === 2 ? ink.undo() : ink.redo();
+    const done = max === 2 ? activeInk.undo() : activeInk.redo();
     toast(done ? (max === 2 ? "Undo" : "Redo") : max === 2 ? "Nothing to undo" : "Nothing to redo");
   };
 
@@ -816,6 +957,7 @@ function bindViewport() {
   viewport.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "touch" || ink.getTool().type === "read") return;
     if (!event.target.closest?.(".sheet.grown") || event.target.closest(UI_SELECTOR)) return;
+    event.preventDefault();
     event.stopPropagation();
     toast("Drawing on this page needs the answer text at 100% (tap the % button)");
   }, true);
@@ -974,13 +1116,17 @@ function bindViewport() {
     const button = event.target.closest("[data-act]");
     if (button) {
       event.stopPropagation();
-      act(button.dataset.act, button.dataset.q);
+      const pane = rememberPaneFromEvent(event) || "ans";
+      act(button.dataset.act, button.dataset.q, pane);
       return;
     }
     const tapOK = ink.getTool().type === "read" || lastPointer === "touch";
     if (!tapOK) return;
     // Tapping ink selects it for editing; tapping away clears the selection.
-    if (!event.target.closest(".sheet.grown") && ink.tapSelect(event.clientX, event.clientY, lastPointer === "touch" ? 12 : 6)) return;
+    if (!event.target.closest(".sheet.grown") && ink.tapSelect(event.clientX, event.clientY, lastPointer === "touch" ? 12 : 6)) {
+      activeInk = ink;
+      return;
+    }
     const hint = event.target.closest("[data-link]");
     if (hint) {
       toggleLink(hint.dataset.q, hint.dataset.link);
@@ -1234,8 +1380,8 @@ function bindChrome() {
     const key = event.key.toLowerCase();
     if ((event.metaKey || event.ctrlKey) && key === "z") {
       event.preventDefault();
-      if (event.shiftKey) ink.redo();
-      else ink.undo();
+      if (event.shiftKey) activeInk.redo();
+      else activeInk.undo();
       return;
     }
     if ((event.metaKey || event.ctrlKey) && key === "y") {
@@ -1284,7 +1430,7 @@ function bindChrome() {
       applyTransform();
     } else if (key === "home") scrollToY(0);
     else if (key === "end") scrollToY(state.worldH);
-    else if (key === "delete" || key === "backspace") ink.deleteSelection();
+    else if (key === "delete" || key === "backspace") activeInk.deleteSelection();
   });
   // Safari fires resize when its bars slide in and out; keep a pinch zoom unless the width really changed.
   let lastWidth = window.innerWidth;
@@ -1310,6 +1456,7 @@ function showBookName() {
 async function main() {
   showBookName();
   loadUI();
+  loadSplitMode();
   setAnswerSize(prefs.answerSize ?? 1);
   showSize();
   let rowsTimer = 0;
@@ -1317,6 +1464,9 @@ async function main() {
     clearTimeout(rowsTimer);
     rowsTimer = setTimeout(() => {
       relayoutKeepingView();
+      quePane.layoutWorld();
+      quePane.applyTransform();
+      syncQueToCurrent();
     }, 150);
   });
   const scrolledIds = new Set();
@@ -1335,16 +1485,36 @@ async function main() {
   state.layout = await fetch(`${BOOK_DIR}layout.json`).then((r) => r.json());
   placeChrome();
   buildPages();
+  quePane.build(state.layout);
   buildJump();
   bindToolbar();
   bindViewport();
   bindChrome();
-  ink.bind(world);
+  bindSplitChrome();
+  bindQueTools();
+  ink.bind(viewport, { includeSidebar: true });
+  queInk.bind(viewportQue, { includeSidebar: false });
+  quePane.bindGestures();
+  bindSplitResize({
+    workspace,
+    splitter: document.getElementById("splitter"),
+    storageKey: "primarymaths.split.ratio",
+    defaultShare: 50,
+    // Drag / keys / dblclick: re-fit widths but keep the same page under each pane's centre.
+    onRatioCommit: () => {
+      if (state.splitMode !== "both") return;
+      requestAnimationFrame(() => refitPanesPreserveView());
+    },
+  });
   setTool(ink.getTool().type || "read", true);
   layout();
+  quePane.layoutWorld();
   fitWidth();
   await document.fonts.ready;
   layout();
+  quePane.layoutWorld();
+  fitWidth();
+  syncQueToCurrent();
   const openHash = () => {
     const hash = location.hash.slice(1);
     if (!hash) return;
@@ -1361,6 +1531,36 @@ async function main() {
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+}
+
+function bindQueTools() {
+  worldQue.addEventListener("click", (event) => {
+    const play = event.target.closest("[data-media]");
+    if (play) {
+      event.stopPropagation();
+      toggleMedia(play);
+      return;
+    }
+    const button = event.target.closest("[data-act]");
+    if (!button) return;
+    const name = button.dataset.act;
+    // Student pane: widgets / guides / fullpage only — never answer reveal acts.
+    if (name !== "graphic" && name !== "guide" && name !== "fullpage") return;
+    event.stopPropagation();
+    rememberPaneFromEvent(event);
+    setLastPane("que");
+    act(name, button.dataset.q, "que");
+  });
+}
+
+function bindSplitChrome() {
+  document.querySelectorAll("[data-split]").forEach((btn) => {
+    btn.addEventListener("click", () => setSplitMode(btn.dataset.split));
+  });
+  // Keep left page aligned after answer-side page steps.
+  const syncAfter = () => syncQueToCurrent();
+  document.getElementById("prev-page")?.addEventListener("click", syncAfter);
+  document.getElementById("next-page")?.addEventListener("click", syncAfter);
 }
 
 main();

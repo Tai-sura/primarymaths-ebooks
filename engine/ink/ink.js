@@ -69,7 +69,7 @@ function openDB(name) {
 }
 
 /** `dbName` keeps each book's ink apart; never rename it for a book in use. */
-export function createInk({ dbName }) {
+export function createInk({ dbName, root = null, onActivate = null } = {}) {
   const strokes = [];
   /* One straight edge per page, built on first use and never saved with the ink. */
   const rulers = new Map();
@@ -91,13 +91,22 @@ export function createInk({ dbName }) {
   let saveTimer = 0;
   let dbPromise = null;
   let selEl = null;
+  /** The reader stage (#viewport or #viewport-que); ink may start on its beige margins, not only on a .sheet. */
+  let viewportEl = null;
+  /** Limit .sheet lookups to one pane so left/right ink never collide. */
+  let scopeRoot = root;
+  let activate = onActivate;
+
+  function scope() {
+    return scopeRoot || document;
+  }
 
   function sheets() {
-    return [...document.querySelectorAll(".sheet")];
+    return [...scope().querySelectorAll(".sheet")];
   }
 
   function sheetByKey(key) {
-    return document.querySelector(`.sheet[data-key="${key}"]`);
+    return scope().querySelector(`.sheet[data-key="${key}"]`);
   }
 
   function sheetAt(x, y) {
@@ -105,6 +114,24 @@ export function createInk({ dbName }) {
       const r = sheet.getBoundingClientRect();
       return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
     });
+  }
+
+  /** Closest sheet to a screen point (for OneNote-like ink in the margins). */
+  function nearestSheet(clientX, clientY) {
+    let best = null;
+    let bestD = Infinity;
+    for (const sheet of sheets()) {
+      const r = sheet.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      const cx = Math.min(Math.max(clientX, r.left), r.right);
+      const cy = Math.min(Math.max(clientY, r.top), r.bottom);
+      const d = Math.hypot(clientX - cx, clientY - cy);
+      if (d < bestD) {
+        bestD = d;
+        best = sheet;
+      }
+    }
+    return best;
   }
 
   /** Screen pixels per page point for a sheet at the current zoom. */
@@ -118,6 +145,34 @@ export function createInk({ dbName }) {
       x: ((clientX - rect.left) / rect.width) * sheet.offsetWidth,
       y: ((clientY - rect.top) / rect.height) * sheet.offsetHeight,
     };
+  }
+
+  /** True when any point of a stroke sits outside the printed page box. */
+  function strokeOutside(stroke, W, H) {
+    return stroke.points.some((p) => p.x < -0.5 || p.y < -0.5 || p.x > W + 0.5 || p.y > H + 0.5);
+  }
+
+  /** The visible viewport expressed in a sheet's page coordinates (may extend past the paper). */
+  function viewportInPage(sheet) {
+    const rect = sheet.getBoundingClientRect();
+    const host = viewportEl || scopeRoot || document.getElementById("viewport");
+    const vr = host.getBoundingClientRect();
+    const k = rect.width / sheet.offsetWidth || 1;
+    return {
+      x: (vr.left - rect.left) / k,
+      y: (vr.top - rect.top) / k,
+      w: vr.width / k,
+      h: vr.height / k,
+    };
+  }
+
+  function sheetIsActive(key) {
+    return Boolean(
+      (draft && draft.page === key)
+      || (lasso && lasso.page === key)
+      || (moving && moving.page === key)
+      || (laser && laser.page === key)
+    );
   }
 
   /** The page's ruler, created the first time the toolbar asks for it. */
@@ -253,6 +308,23 @@ export function createInk({ dbName }) {
     const H = sheet.offsetHeight;
     const k = rect.width / W;
     const want = Math.min(window.devicePixelRatio || 1, 2) * k;
+    const key = sheet.dataset.key;
+    const mine = strokes.filter((s) => s.page === key && !replayHidden.has(s.id));
+    const needsSurface = sheetIsActive(key) || mine.some((s) => strokeOutside(s, W, H));
+    // OneNote-like: while drawing (or when ink already sits past the paper), the
+    // sheet's canvas covers the whole visible stage in page coordinates so strokes
+    // are not clipped to the white page.
+    if (needsSurface && viewportEl) {
+      const box = viewportInPage(sheet);
+      if (box.w >= 8 && box.h >= 8) {
+        const old = views.get(sheet);
+        if (old?.partial && Math.abs(old.want - want) < want * 1e-3
+          && old.x <= box.x + 0.5 && old.y <= box.y + 0.5
+          && old.x + old.w >= box.x + box.w - 0.5 && old.y + old.h >= box.y + box.h - 0.5) return old;
+        const density = Math.min(want, Math.sqrt(VIEW_PIXELS / Math.max(1, box.w * box.h)));
+        return makeView(box, density, want, true);
+      }
+    }
     const whole = Math.min(want, Math.sqrt(MAX_PIXELS / (W * H)));
     if (whole >= want * 0.75) return makeView({ x: 0, y: 0, w: W, h: H }, whole, want, false);
     const seen = onScreen(rect, k, 0);
@@ -283,11 +355,16 @@ export function createInk({ dbName }) {
     canvas.dataset.view = view.key;
     const s = canvas.style;
     if (view.partial) {
+      s.inset = "auto";
+      s.right = s.bottom = "auto";
       s.left = `${view.x}px`;
       s.top = `${view.y}px`;
       s.width = `${view.w}px`;
       s.height = `${view.h}px`;
-    } else s.left = s.top = s.width = s.height = "";
+    } else {
+      s.inset = "";
+      s.left = s.top = s.right = s.bottom = s.width = s.height = "";
+    }
   }
 
   /** A context drawing in page units for the view the canvas is placed at. */
@@ -957,10 +1034,26 @@ export function createInk({ dbName }) {
 
   function onDown(event) {
     if (replay) stopReplay();
-    const sheet = event.target.closest?.(".sheet");
-    if (!sheet) return;
-    if (event.target.closest("button, input, a, select, textarea, .ctl, .qa-bar, .ink-ruler")) return;
+    // App chrome stays clickable; the stage, page margins, and gaps between sheets take ink.
+    if (event.target.closest("button, input, a, select, textarea, label, .ctl, .qa-bar, .ink-ruler, .toolbar, .topbar, .bar-show, .bar-hide, .drawer, .sel-menu, .presenter, .ans-chip, .thumb, .more, #splitter")) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (typeof activate === "function") activate();
+    const drawing = tool.type !== "hand" && tool.type !== "read";
+    let sheet = event.target.closest?.(".sheet");
+    if (sheet && scopeRoot && !scopeRoot.contains(sheet)) return;
+    if (!sheet) {
+      // Read/hand keep pan/scroll on the empty beige stage; pen tools claim it like OneNote.
+      if (!drawing) return;
+      const stage = event.target.closest?.("#viewport, #viewport-que, #world, #world-que, #sidebar, #ink-ws");
+      if (!stage && event.target !== viewportEl) return;
+      if (scopeRoot && stage && stage !== viewportEl && !scopeRoot.contains(stage) && stage.id !== "sidebar") return;
+      // Do not steal thumbnail-list scrolling; only the beige gutter / empty sidebar chrome.
+      if (event.target.closest?.("#sidebar") && event.target.closest?.(".thumbs") && !event.target.closest?.(".thumb")) {
+        /* gutter inside the thumbs column is OK */
+      } else if (event.target.closest?.(".thumb")) return;
+      sheet = sheetAt(event.clientX, event.clientY) || nearestSheet(event.clientX, event.clientY);
+      if (!sheet) return;
+    }
     if (activeId !== null) {
       // A second finger or a palm never interrupts the Pencil.
       if (event.pointerType === "touch") return;
@@ -980,7 +1073,11 @@ export function createInk({ dbName }) {
     if (event.pointerType === "touch") return;
     if (tool.type === "hand" || tool.type === "read") return;
     if ("noInk" in sheet.dataset && tool.type !== "laser") return;
+    // Grown answer pages hide ink canvases; refuse the stroke here so it cannot
+    // start underneath a stopPropagation toast on the answer pane alone.
+    if (sheet.classList.contains("grown") && tool.type !== "laser") return;
     event.preventDefault();
+    event.stopPropagation();
     activeId = event.pointerId;
     if (tool.type === "laser") {
       const running = laser?.page === sheet.dataset.key;
@@ -1194,7 +1291,12 @@ export function createInk({ dbName }) {
         hide();
         return;
       }
-      const sheet = event.target.closest?.(".sheet");
+      if (event.target.closest?.("button, input, a, .toolbar, .topbar, .drawer, .thumb")) {
+        hide();
+        return;
+      }
+      let sheet = event.target.closest?.(".sheet");
+      if (!sheet) sheet = sheetAt(event.clientX, event.clientY) || nearestSheet(event.clientX, event.clientY);
       if (!sheet || "noInk" in sheet.dataset) {
         hide();
         return;
@@ -1216,22 +1318,32 @@ export function createInk({ dbName }) {
     world.addEventListener("pointerleave", hide);
   }
 
-  function bind(world) {
-    world.addEventListener("pointerdown", onDown, true);
-    world.addEventListener("pointermove", onMove, true);
-    world.addEventListener("pointerup", onUp, true);
-    world.addEventListener("pointercancel", onUp, true);
+  function bind(root, { includeSidebar = true } = {}) {
+    // Prefer the given stage so beige margins around that pane's world receive pen events.
+    viewportEl = root || document.getElementById("viewport");
+    scopeRoot = viewportEl;
+    const surfaces = [viewportEl];
+    const sidebar = includeSidebar ? document.getElementById("sidebar") : null;
+    if (sidebar) surfaces.push(sidebar);
+    for (const surface of surfaces) {
+      surface.addEventListener("pointerdown", onDown, true);
+      surface.addEventListener("pointermove", onMove, true);
+      surface.addEventListener("pointerup", onUp, true);
+      surface.addEventListener("pointercancel", onUp, true);
+    }
     // Without this, Safari holds back quick successive Pencil strokes while it
     // checks for a double-tap, scroll or text-selection gesture.
     const claimStylus = (event) => {
       if (tool.type === "read" || tool.type === "hand") return;
-      if (event.target.closest?.("button, input, a, select, textarea, .ctl, .qa-bar")) return;
+      if (event.target.closest?.("button, input, a, select, textarea, .ctl, .qa-bar, .toolbar, .topbar, .thumb")) return;
       if ([...event.changedTouches].some((t) => t.touchType === "stylus")) event.preventDefault();
     };
-    world.addEventListener("touchstart", claimStylus, { passive: false });
-    world.addEventListener("touchmove", claimStylus, { passive: false });
-    world.addEventListener("touchend", claimStylus, { passive: false });
-    bindHover(world);
+    for (const surface of surfaces) {
+      surface.addEventListener("touchstart", claimStylus, { passive: false });
+      surface.addEventListener("touchmove", claimStylus, { passive: false });
+      surface.addEventListener("touchend", claimStylus, { passive: false });
+    }
+    bindHover(viewportEl);
     // iPadOS can discard a backgrounded tab without warning, so save at once.
     const flush = () => {
       if (!saveTimer) return;
@@ -1251,6 +1363,7 @@ export function createInk({ dbName }) {
     redraw,
     redrawAll,
     refresh,
+    setActivate(fn) { activate = fn; },
     setTool(next) { tool = { ...tool, ...next }; },
     setText(page, rows) { textRows.set(page, rows || []); },
     getTool() { return tool; },

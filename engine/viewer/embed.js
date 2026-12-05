@@ -1,3 +1,4 @@
+import { openEmbedInPane, getLastPane, makeFullpageIconButton } from "./widget-fullpage.js";
 import { BOOK } from "../book.js";
 
 /**
@@ -40,6 +41,7 @@ export function addEmbeds(page, overlay) {
     Object.assign(btn.style, { left: `${x}px`, top: `${y}px` });
     btn.addEventListener("click", (event) => {
       event.stopPropagation();
+      // pane remembered by app click wrappers / closest pane when opening fullpage later
       openEmbed(i);
     });
     overlay.append(btn);
@@ -47,6 +49,7 @@ export function addEmbeds(page, overlay) {
 }
 
 let modal = null;
+let currentEmbed = -1;
 let frame = null;
 let title = null;
 let sub = null;
@@ -74,13 +77,24 @@ function build() {
   title = document.createElement("strong");
   sub = document.createElement("span");
   sub.className = "embed-sub";
+  const full = makeFullpageIconButton({
+    className: "widget-fp-btn widget-fp-btn--inwidget",
+    title: "全頁顯示",
+  });
+  full.addEventListener("click", () => {
+    const item = EMBEDS[currentEmbed];
+    if (!item) return;
+    closeEmbed();
+    openEmbedInPane(item.src, item.title, item.sub, getLastPane());
+  });
   const close = document.createElement("button");
   close.type = "button";
   close.className = "embed-close";
   close.textContent = "關閉 ✕";
   close.title = "Close (Esc)";
   close.addEventListener("click", () => closeEmbed());
-  head.append(title, sub, close);
+  // Unified: title/sub left, fullpage icon then close on the right.
+  head.append(title, sub, full, close);
   frame = document.createElement("div");
   frame.className = "embed-frame";
   card.append(head, frame);
@@ -97,6 +111,7 @@ function build() {
 export function openEmbed(i) {
   const item = EMBEDS[i];
   if (!item) return;
+  currentEmbed = i;
   if (!modal) build();
   title.textContent = item.title || "互動示範";
   sub.textContent = item.sub || "";

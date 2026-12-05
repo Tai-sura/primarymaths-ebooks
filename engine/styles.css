@@ -136,39 +136,152 @@ body.present .bar-show { display: none; }
 .more .menu button { background: #f2f4f9; color: var(--navy); text-align: left; }
 .keys { margin: 4px 2px 0; font-size: var(--fs-xs); color: #5c6570; line-height: 1.45; }
 
-/* ---------- viewport and sheets ---------- */
+/* ---------- study workspace (question | answer) ---------- */
 
-#viewport {
+#workspace {
   position: fixed;
   inset: var(--top) 0 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, var(--que-share, 50fr)) 16px minmax(0, var(--ans-share, 50fr));
+  min-height: 0;
+  background: var(--paper);
+}
+#workspace[data-mode="que"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+#workspace[data-mode="que"] #splitter,
+#workspace[data-mode="que"] #viewport { display: none !important; }
+#workspace[data-mode="ans"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+#workspace[data-mode="ans"] #splitter,
+#workspace[data-mode="ans"] #viewport-que { display: none !important; }
+
+#splitter {
+  position: relative;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(90deg, transparent 6px, #c5bcae 6px, #c5bcae 10px, transparent 10px);
+}
+#splitter::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: calc(50% - 22px);
+  width: 4px;
+  height: 44px;
+  background: #8a94a6;
+  border-radius: 5px;
+}
+#splitter:hover::after,
+#splitter:focus-visible::after,
+#workspace.resizing #splitter::after { background: var(--navy); }
+#workspace.resizing { user-select: none; cursor: col-resize; }
+
+/* ---------- viewport and sheets ---------- */
+
+#viewport,
+#viewport-que {
+  position: relative;
   overflow: hidden;
   touch-action: none;
   cursor: crosshair;
+  min-width: 0;
+  min-height: 0;
+  background: var(--paper);
 }
-body[data-mode="read"] #viewport { cursor: grab; }
-body.dragging #viewport { cursor: grabbing; }
-body[data-mode="eraser"] #viewport { cursor: cell; }
-body[data-mode="laser"] #viewport { cursor: crosshair; }
+body[data-mode="read"] #viewport,
+body[data-mode="read"] #viewport-que { cursor: grab; }
+body.dragging #viewport,
+body.dragging #viewport-que { cursor: grabbing; }
+body[data-mode="eraser"] #viewport,
+body[data-mode="eraser"] #viewport-que { cursor: cell; }
+body[data-mode="laser"] #viewport,
+body[data-mode="laser"] #viewport-que { cursor: crosshair; }
 .tool[data-tool="laser"] .laser-dot { fill: #ff3b30; stroke: #ff3b30; }
 
-#world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+#world,
+#world-que { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+
+.topbar .split-mode button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+@media (max-width: 740px) {
+  #workspace[data-mode="both"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, var(--que-share, 50fr)) 12px minmax(0, var(--ans-share, 50fr));
+  }
+  #splitter, #workspace.resizing { cursor: row-resize; }
+  #splitter {
+    background: linear-gradient(180deg, transparent 4px, #c5bcae 4px, #c5bcae 8px, transparent 8px);
+  }
+  #splitter::after {
+    width: 48px;
+    height: 4px;
+    left: calc(50% - 24px);
+    top: 4px;
+  }
+}
 
 .sheet {
   position: absolute;
   left: 0;
   background: #fff;
   box-shadow: 0 10px 30px rgba(40, 32, 16, 0.18);
-  overflow: hidden;
+  /* Visible so OneNote-like ink can continue past the white page into the beige stage. */
+  overflow: visible;
 }
-.sheet .bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sheet .bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
 .sheet .bg[hidden] { display: none; }
 .bg-slice { position: absolute; left: 0; width: 100%; overflow: hidden; pointer-events: none; }
 .bg-slice img { position: absolute; left: 0; width: 595.32px; height: 841.92px; }
 /* Ink is saved in the 100% page's points; it waits on a page opened up for a larger answer size. */
 .sheet.grown canvas { visibility: hidden; }
-.overlay { position: absolute; inset: 0; }
-.sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.overlay { position: absolute; inset: 0; overflow: hidden; }
+.sheet canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* Above page bitmap, answer cards (.qa.card z=8) and Play chips (.ctl z=12), so
+     OneNote-style ink stays visible on the answer pane as well as the question pane.
+     Canvas keeps pointer-events:none so ctl / media buttons underneath still receive taps. */
+  z-index: 20;
+}
 .sheet canvas.hl { mix-blend-mode: multiply; }
+
+/* While a drawing tool is active, answer bodies pass events through to the sheet so
+   the pen is not stolen by step text / cards. Explicit controls stay clickable. */
+body.ink-draw .qa,
+body.ink-draw .abox,
+body.ink-draw .ans-chip,
+body.ink-draw .rev,
+body.ink-draw .lk-r,
+body.ink-draw .lk-hit {
+  pointer-events: none !important;
+}
+body.ink-draw .ctl,
+body.ink-draw .ctl *,
+body.ink-draw .qa-bar,
+body.ink-draw .card-close,
+body.ink-draw .media-play,
+body.ink-draw .media-widget,
+body.ink-draw .ans-play,
+body.ink-draw .ans-graphic,
+body.ink-draw .que-tools,
+body.ink-draw .que-tools *,
+body.ink-draw .widget-fp-btn,
+body.ink-draw .pane-fp,
+body.ink-draw .pane-fp * {
+  pointer-events: auto !important;
+}
 
 /* ---------- animated summary panels ---------- */
 
@@ -840,7 +953,8 @@ body.tools-collapsed #tools-collapse { opacity: 1; }
 /* ---------- presentation mode ---------- */
 
 body.present .topbar, body.present .sidebar { display: none; }
-body.present #viewport { background: #2b2b2b; }
+body.present #viewport, body.present #viewport-que { background: #2b2b2b; }
+body.present #workspace { background: #2b2b2b; }
 body.tools-hidden .toolbar { display: none; }
 .presenter {
   position: fixed;
@@ -937,7 +1051,9 @@ body.present .toolbar.dock-bottom { bottom: calc(76px + env(safe-area-inset-bott
 @media print {
   .topbar, .bar-show, .toolbar, .sidebar, .drawer, .gd-modal, .toast, .ctl, .qa-bar, .rev, .ink-sel, .sel-menu, .presenter, .pencil-hover { display: none !important; }
   html, body { overflow: visible; height: auto; background: #fff; }
-  #viewport { position: static; overflow: visible; }
+  #workspace { position: static; display: block; }
+  #splitter, #viewport-que { display: none !important; }
+  #viewport { position: static; overflow: visible; display: block !important; }
   #world { transform: none !important; position: static; width: auto !important; height: auto !important; }
   .sheet {
     position: relative !important;
@@ -1226,3 +1342,111 @@ body.embed-open { overflow: hidden; }
    from the Play button, and the printed blank is the cue (as with the stamps). */
 .plain-answers .ln.hid::before { background: none; outline: 0; box-shadow: none; }
 .plain-answers .ln.hid.next::after { content: none; }
+
+
+/* ---------- pane-scoped widget fullpage (icon inside widget chrome) ---------- */
+
+.widget-fp-btn {
+  z-index: 30;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid #163a86;
+  background: #e8eefc;
+  color: #163a86;
+  cursor: pointer;
+  flex: none;
+}
+.widget-fp-btn .widget-fp-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.widget-fp-btn--inwidget {
+  /* Unified top-right of widget header, before Close / 退出 */
+  order: 10;
+}
+.drawer header,
+.gd-card header,
+.embed-card header,
+.pane-fp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer header strong,
+.gd-card header strong,
+.embed-card header strong,
+.pane-fp-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pane-fp {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: #fffdf9;
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(22, 58, 134, 0.25);
+}
+.pane-fp[hidden] { display: none !important; }
+.pane-fp.open { display: flex; }
+.pane-fp-head {
+  flex: none;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: #f4f6fb;
+  color: var(--navy);
+  z-index: 2;
+}
+.pane-fp-title {
+  font: 600 14px/1.2 var(--font-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane-fp-exit {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #163a86;
+  border-radius: 8px;
+  background: #163a86;
+  color: #fff;
+  font: 600 13px/1 var(--font-ui);
+  cursor: pointer;
+  z-index: 3;
+}
+.pane-fp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px 20px;
+  -webkit-user-select: none;
+  user-select: none;
+  position: relative;
+  z-index: 1;
+}
+.pane-fp-video,
+.pane-fp-frame {
+  display: block;
+  width: 100%;
+  height: calc(100% - 8px);
+  min-height: 240px;
+  border: 0;
+  background: #fff;
+}
+.pane-fp-sub {
+  margin: 0 0 8px;
+  color: #5a6575;
+  font: 600 13px/1.3 var(--font-ui);
+}

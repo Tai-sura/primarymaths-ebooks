@@ -1,5 +1,6 @@
 import { BOOK, BOOK_DIR } from "../book.js";
 import { openGraphicPanel } from "./panel.js";
+import { paneOf, setLastPane } from "./widget-fullpage.js";
 
 const PAGE_W = 595.32;
 /** Half the play button: it straddles the panel's top-right corner. */
@@ -58,7 +59,11 @@ export function addMedia(pageNo, overlay) {
         '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16h14M5 13l4-5 3 3 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       gb.style.right = `${-Math.min(HALF, PAGE_W - EDGE - x1) - dx + 28}px`;
       gb.style.top = `${-Math.min(HALF, y0 - EDGE) + dy}px`;
-      gb.addEventListener("click", () => openGraphicPanel(item.widget, what));
+      gb.addEventListener("click", (event) => {
+        const pane = paneOf(event.target);
+        if (pane) setLastPane(pane);
+        openGraphicPanel(item.widget, what);
+      });
       box.append(gb);
     }
     box.append(video, button);

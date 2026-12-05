@@ -30,6 +30,11 @@
       <button type="button" id="next-page" title="Next page">›</button>
     </div>
     <div class="top-actions">
+      <div class="group split-mode" role="group" aria-label="Study layout">
+        <button type="button" id="split-both" data-split="both" title="Both · 左右" aria-pressed="true">Both</button>
+        <button type="button" id="split-que" data-split="que" title="Question · 只題目" aria-pressed="false">Question</button>
+        <button type="button" id="split-ans" data-split="ans" title="Answer · 只答案" aria-pressed="false">Answer</button>
+      </div>
       <div class="group" role="group" aria-label="Page zoom">
         <button type="button" id="zoom-out" title="Zoom out (Ctrl + wheel)" aria-label="Zoom out">−</button>
         <button type="button" id="fit" title="Fit the page width">Fit</button>
@@ -71,9 +76,17 @@
     <div id="thumbs" class="thumbs"></div>
   </aside>
 
-  <main id="viewport">
-    <div id="world"></div>
-  </main>
+  <div id="workspace" class="workspace" data-mode="both">
+    <main id="viewport-que" class="pane pane-que" aria-label="Question page · 題目頁">
+      <div id="world-que"></div>
+    </main>
+    <div id="splitter" role="separator" tabindex="0" aria-orientation="vertical"
+      aria-label="Resize question pane · 調整題目頁大小" aria-controls="viewport-que"
+      title="Drag to resize; double-click to reset · 拖拉調整比例，雙擊重設"></div>
+    <main id="viewport" class="pane pane-ans" aria-label="Answer page · 答案頁">
+      <div id="world"></div>
+    </main>
+  </div>
 
   <aside id="graphic" class="drawer" aria-hidden="true">
     <header>
