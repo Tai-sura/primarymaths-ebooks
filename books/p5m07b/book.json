@@ -401,7 +401,15 @@
         ]
       },
       "q24": {
-        "space": 96
+        "space": 96,
+        "graphicAt": [
+          552,
+          705
+        ],
+        "graphicSize": [
+          24,
+          22
+        ]
       },
       "q25": {
         "space": 124
@@ -426,6 +434,37 @@
           816.3
         ],
         "space": 60
+      },
+      "q21": {
+        "space": 96,
+        "graphicAt": [
+          552,
+          744
+        ],
+        "graphicSize": [
+          24,
+          22
+        ]
+      },
+      "q20": {
+        "graphicAt": [
+          552,
+          555
+        ],
+        "graphicSize": [
+          24,
+          22
+        ]
+      },
+      "q23": {
+        "graphicAt": [
+          552,
+          434
+        ],
+        "graphicSize": [
+          24,
+          22
+        ]
       }
     }
   },
