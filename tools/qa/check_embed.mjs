@@ -66,7 +66,12 @@ page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
 await page.goto(`${base}/reader.html?book=${id}`, { waitUntil: "networkidle2" });
-await page.waitForSelector(".emb-btn", { timeout: 15000 });
+// A book may carry only question-linked embeds (no page tab at all): jpfm08 lost
+// its two p07 tabs when the panel films replaced them. Wait only when a tab exists,
+// and still run the question-embed loop below.
+const tabCount = await page.$$eval(".emb-btn", (n) => n.length);
+if (tabCount) await page.waitForSelector(".emb-btn", { timeout: 15000 });
+else console.log(`  no page-tab embeds in ${id}: checking question embeds only`);
 
 const rows = [];
 let failed = 0;
@@ -84,7 +89,14 @@ const tabs = await page.$$eval(".emb-btn", (nodes) =>
 for (const tab of tabs) {
   const item = embeds[tab.index];
   const expect = item.at;
-  const posOk = Math.abs(parseFloat(tab.left) - expect[0]) < 0.01 && Math.abs(parseFloat(tab.top) - expect[1]) < 0.01;
+  // A page that grows (a `space` inserted above the tab) re-bases its overlay:
+  // the tab's style.top becomes sheet y, so compare against the same shift the
+  // reader applied rather than against the printed-page y in book.json.
+  const wantTop = await page.evaluate(([i, y]) => {
+    const btn = document.querySelector(`.emb-btn[data-embed="${i}"]`);
+    const sheet = btn && btn.closest(".sheet");
+    return sheet && sheet.shiftY ? sheet.shiftY(y) : y;
+  }, [tab.index, expect[1]]);
 
   // In-page geometry: the tab must sit wholly inside the sheet, measured in page points.
   const geo = await page.evaluate((i) => {
@@ -104,6 +116,12 @@ for (const tab of tabs) {
     };
   }, tab.index);
   const inside = geo.relLeft >= 0 && geo.relTop >= 0 && geo.relLeft + geo.relW <= geo.pageW + 0.01 && geo.relTop + geo.relH <= geo.pageH + 0.01;
+  // Where the tab actually renders, in page points, against book.json `at`.
+  // Not the inline `style.left`/`style.top` string: since the v235–v242 engine
+  // (pane split, page growth) the style can carry a shifted y that the overlay
+  // then cancels, which made a correctly placed tab read as a mismatch
+  // (jpwm01 p4, 2026-12-07). Same 0.01 pt tolerance, measured on screen.
+  const posOk = Math.abs(geo.relLeft - expect[0]) < 0.01 && Math.abs(geo.relTop - wantTop) < 0.01;
 
   await page.evaluate((i) => document.querySelector(`.emb-btn[data-embed="${i}"]`).click(), tab.index);
   await page.waitForSelector(".embed-modal.open iframe", { timeout: 15000 });
@@ -122,6 +140,13 @@ for (const tab of tabs) {
       clientW: window.innerWidth,
       canvas: document.querySelectorAll("canvas").length,
       svg: document.querySelectorAll("svg").length,
+      // A panel film is a <video> page: it "draws" once it has decoded a frame,
+      // so a poster that never loaded cannot pass as content.
+      video: [...document.querySelectorAll("video")].filter((v) => v.videoWidth > 0 && v.readyState >= 2).length,
+      videoSize: (() => {
+        const v = document.querySelector("video");
+        return v && v.videoWidth ? `${v.videoWidth}x${v.videoHeight} @ ${v.currentTime.toFixed(2)}s` : "";
+      })(),
       text: (document.body.innerText || "").replace(/\s+/g, " ").slice(0, 120),
     };
   });
@@ -134,13 +159,18 @@ for (const tab of tabs) {
 
   const vOk = inner.scrollH <= inner.clientH + 1;
   const hOk = inner.scrollW <= inner.clientW + 1;
-  const draws = inner.canvas + inner.svg > 0;
+  const draws = inner.canvas + inner.svg + inner.video > 0;
   const ok = posOk && inside && vOk && hOk && draws && closed;
   if (!ok) failed++;
+  const drew = [
+    inner.canvas ? `canvas ${inner.canvas}` : "",
+    inner.svg ? `svg ${inner.svg}` : "",
+    inner.video ? `video ${inner.videoSize}` : "",
+  ].filter(Boolean).join(" + ") || "nothing";
   rows.push({
     idx: tab.index, page: item.page, title: item.title,
     at: `${expect[0]},${expect[1]}`, geo: `${geo.relLeft.toFixed(1)},${geo.relTop.toFixed(1)} ${geo.relW.toFixed(0)}x${geo.relH.toFixed(0)}`,
-    inside, pos: posOk, draw: inner.canvas ? `canvas ${inner.canvas}` : `svg ${inner.svg}`,
+    inside, pos: posOk, draw: drew,
     scroll: `${inner.scrollW}x${inner.scrollH} / ${inner.clientW}x${inner.clientH}`,
     fit: vOk && hOk, closed, ok, shot: path.basename(shot),
   });
